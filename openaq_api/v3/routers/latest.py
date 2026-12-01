@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from openaq_api.db import DB
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
-from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging
+from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase
 from openaq_api.v3.models.responses import LatestResponse
+from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -59,7 +60,7 @@ class DatetimeMinQuery(QueryBaseModel):
             return f"{dt} > (:datetime_min::timestamp AT TIME ZONE {tz})"
 
 
-class ParameterLatestPathQuery(QueryBaseModel):
+class ParametersLatestPathQuery(QueryBaseModel):
     """Path query to filter results by parameters ID
 
     Inherits from QueryBaseModel
@@ -82,8 +83,24 @@ class ParameterLatestPathQuery(QueryBaseModel):
         """
         return "m.measurands_id = :parameters_id"
 
+class ParametersLatestOrderBy(StrEnum):
+    locations_id = "locationsId"
+    sensors_id = "sensorsId"
 
-class ParametersLatestQueries(ParameterLatestPathQuery, DatetimeMinQuery, Paging): ...
+class ParametersLatestSortingQuery(SortingBase):
+    """
+
+        
+    """
+
+    order_by: ParametersLatestOrderBy = Query(
+        ParametersLatestOrderBy.sensors_id,
+        description="Field by which to order to results.",
+        example=['sensors_id', 'locations_id']
+    )
+
+
+class ParametersLatestQueries(ParametersLatestPathQuery, DatetimeMinQuery, ParametersLatestSortingQuery, Paging): ...
 
 
 @router.get(
@@ -159,8 +176,8 @@ async def fetch_latest(query, db):
     query_builder = QueryBuilder(query)
     sql = f"""
     SELECT
-      n.sensor_nodes_id AS locations_id
-      ,s.sensors_id AS sensors_id
+      n.sensor_nodes_id AS "locationsId"
+      ,s.sensors_id AS "sensorsId"
 	  ,get_datetime_object(r.datetime_last, t.tzid) as datetime
       ,r.value_latest AS value
       ,json_build_object(
@@ -181,6 +198,7 @@ async def fetch_latest(query, db):
     INNER JOIN
         sensors_rollup r ON (s.sensors_id = r.sensors_id)
     {query_builder.where()}
+    {query_builder.order_by()}
     {query_builder.pagination()}
     """
     response = await db.fetchPage(sql, query_builder.params())

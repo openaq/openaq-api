@@ -1035,6 +1035,6 @@ class QueryBuilder(object):
 
     def order_by(self) -> str:
         if self._sortable:
-            return f"ORDER BY {self.query.order_by.lower()} {self.query.sort_order.upper()}"
+            return f'ORDER BY "{self.query.order_by}" {self.query.sort_order.upper()}'
         else:
             return ""
