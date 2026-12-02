@@ -10,6 +10,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import LicensesResponse
 
@@ -31,11 +32,9 @@ class LicensesPathQuery(QueryBaseModel):
         licenses_id: license ID value
     """
 
-    licenses_id: int = Path(
+    licenses_id: Int32 = Path(
         ...,
-        description="Limit the results to a specific licenses id",
-        ge=1,
-        le=2147483647,
+        description="Limit the results to a specific licenses id"
     )
 
     def where(self) -> str:
