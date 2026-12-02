@@ -1,10 +1,9 @@
 import logging
+from datetime import date, datetime
 from typing import Annotated, Any
-from datetime import datetime, date
 
 from fastapi import APIRouter, Depends, Path, Query
 from fastapi.exceptions import RequestValidationError
-
 from pydantic import model_validator
 
 from openaq_api.db import DB
@@ -13,7 +12,6 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
 )
-
 from openaq_api.v3.models.responses import (
     LocationFlagsResponse,
 )
@@ -42,8 +40,8 @@ class DatetimePeriodQuery(QueryBaseModel):
     @model_validator(mode="after")
     @classmethod
     def check_dates_are_in_order(cls, data: Any) -> Any:
-        dt = getattr(data, "datetime_to")
-        df = getattr(data, "datetime_from")
+        dt = data.datetime_to
+        df = data.datetime_from
         if dt and df and dt <= df:
             raise RequestValidationError(
                 f"Date/time from must be older than the date/time to. User passed {df} - {dt}"

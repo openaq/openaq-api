@@ -1,15 +1,20 @@
-from datetime import date, datetime
 import logging
+from datetime import date, datetime
+from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
+from openaq_api.v3.models.queries import (
+    Paging,
+    QueryBaseModel,
+    QueryBuilder,
+    SortingBase,
+)
+from openaq_api.v3.models.responses import LatestResponse
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
-from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase
-from openaq_api.v3.models.responses import LatestResponse
-from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -86,24 +91,25 @@ class ParametersLatestPathQuery(QueryBaseModel):
         """
         return "m.measurands_id = :parameters_id"
 
+
 class ParametersLatestOrderBy(StrEnum):
     locations_id = "locationsId"
     sensors_id = "sensorsId"
 
-class ParametersLatestSortingQuery(SortingBase):
-    """
 
-        
-    """
+class ParametersLatestSortingQuery(SortingBase):
+    """ """
 
     order_by: ParametersLatestOrderBy = Query(
         ParametersLatestOrderBy.sensors_id,
         description="Field by which to order to results.",
-        example=['sensors_id', 'locations_id']
+        example=["sensors_id", "locations_id"],
     )
 
 
-class ParametersLatestQueries(ParametersLatestPathQuery, DatetimeMinQuery, ParametersLatestSortingQuery, Paging): ...
+class ParametersLatestQueries(
+    ParametersLatestPathQuery, DatetimeMinQuery, ParametersLatestSortingQuery, Paging
+): ...
 
 
 @router.get(
@@ -183,7 +189,7 @@ async def fetch_latest(query, db):
     SELECT
       n.sensor_nodes_id AS "locationsId"
       ,s.sensors_id AS "sensorsId"
-	  ,get_datetime_object(r.datetime_last, t.tzid) as datetime
+      ,get_datetime_object(r.datetime_last, t.tzid) as datetime
       ,r.value_latest AS value
       ,json_build_object(
                 'latitude', st_y(COALESCE(r.geom_latest, n.geom))

@@ -1,18 +1,16 @@
-import aws_cdk
-from aws_cdk import (
-    Environment,
-    Tags,
-)
-
-from stacks.lambda_api_stack import LambdaApiStack
-
-from settings import settings
-
 # this is the only way that I can see to allow us to have
 # one settings file and import it from there. I would recommend
 # a better package structure in the future.
 import os
 import sys
+
+import aws_cdk
+from aws_cdk import (
+    Environment,
+    Tags,
+)
+from settings import settings
+from stacks.lambda_api_stack import LambdaApiStack
 
 p = os.path.abspath("../api")
 sys.path.insert(1, p)

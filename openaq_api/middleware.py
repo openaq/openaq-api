@@ -1,14 +1,13 @@
 import logging
 import os
 import time
+
+from starlette.background import BackgroundTask
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.types import ASGIApp
-from starlette.background import BackgroundTask
 
 from openaq_api.db import DB
-from fastapi import Depends
-
 from openaq_api.models.logging import (
     HTTPLog,
     LogType,

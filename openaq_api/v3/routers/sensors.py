@@ -8,7 +8,6 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
 )
-
 from openaq_api.v3.models.responses import (
     SensorsResponse,
 )

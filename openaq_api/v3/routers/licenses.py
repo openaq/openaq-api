@@ -1,5 +1,5 @@
-from enum import StrEnum, auto
 import logging
+from enum import StrEnum, auto
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query

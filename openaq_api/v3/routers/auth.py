@@ -2,8 +2,8 @@ import json
 import logging
 import os
 import pathlib
-from email.message import EmailMessage
 import smtplib
+from email.message import EmailMessage
 
 import boto3
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -235,12 +235,14 @@ async def post_register_token(
         user_token = await db.get_user_token(body.users_id)
         if not user_token:
             return HTTPException(401)
-        redis_client = getattr(request.app, "redis")
+        redis_client = request.app.redis
         if redis_client:
             async with redis_client.pipeline() as pipe:
-                await pipe.sadd("keys", user_token).hset(
-                    user_token, mapping={"rate": 60}
-                ).execute()
+                await (
+                    pipe.sadd("keys", user_token)
+                    .hset(user_token, mapping={"rate": 60})
+                    .execute()
+                )
         return {"message": "success"}
     except Exception as e:
         return e
@@ -264,12 +266,15 @@ async def post_regenerate_token(
             return HTTPException(401)
         await db.regenerate_user_token(body.users_id, body.token)
         new_token = await db.get_user_token(body.users_id)
-        redis_client = getattr(request.app, "redis")
+        redis_client = request.app.redis
         if redis_client:
             async with redis_client.pipeline() as pipe:
-                await pipe.srem("keys", body.token).sadd("keys", new_token).hset(
-                    new_token, mapping={"rate": 60}
-                ).execute()
+                await (
+                    pipe.srem("keys", body.token)
+                    .sadd("keys", new_token)
+                    .hset(new_token, mapping={"rate": 60})
+                    .execute()
+                )
         return {"message": "success"}
     except Exception as e:
         return e
@@ -366,7 +371,7 @@ async def verify_email(
 ):
     try:
         token = await db.get_user_token(body.users_id)
-        redis_client = getattr(request.app, "redis")
+        redis_client = request.app.redis
         if redis_client:
             await redis_client.sadd("keys", token)
     except Exception as e:

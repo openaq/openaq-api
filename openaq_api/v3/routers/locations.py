@@ -1,6 +1,7 @@
 import logging
-from typing import Annotated
 from enum import StrEnum, auto
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from openaq_api.db import DB
@@ -8,9 +9,9 @@ from openaq_api.v3.models.queries import (
     BboxQuery,
     CountryIdQuery,
     CountryIsoQuery,
-    ManufacturersQuery,
     InstrumentsQuery,
     LicenseQuery,
+    ManufacturersQuery,
     MobileQuery,
     MonitorQuery,
     OwnerQuery,
@@ -139,7 +140,7 @@ async def fetch_locations(query, db):
     , datetime_first
     , datetime_last
     , licenses
-    {query_builder.fields() or ''}
+    {query_builder.fields() or ""}
     FROM locations_view_cached
     {query_builder.where()}
     {query_builder.order_by()}

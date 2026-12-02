@@ -1,13 +1,13 @@
-from contextlib import asynccontextmanager
 import datetime
 import logging
 import time
+from contextlib import asynccontextmanager
 from os import environ
 from pathlib import Path
 from typing import Any
 
 import orjson
-from fastapi import FastAPI, Request, Depends
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,14 +24,16 @@ from openaq_api.middleware import (
     LoggingMiddleware,
 )
 from openaq_api.models.logging import InfrastructureErrorLog
-
 from openaq_api.settings import settings
 
 # V3 routers
 from openaq_api.v3.routers import (
     auth,
     countries,
+    flags,
     instruments,
+    latest,
+    licenses,
     locations,
     manufacturers,
     measurements,
@@ -40,9 +42,6 @@ from openaq_api.v3.routers import (
     providers,
     sensors,
     tiles,
-    licenses,
-    latest,
-    flags,
 )
 
 logging.basicConfig(

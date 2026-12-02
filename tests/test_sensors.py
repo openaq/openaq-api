@@ -1,10 +1,8 @@
-from fastapi.testclient import TestClient
 import json
-import time
-import os
+
 import pytest
+from fastapi.testclient import TestClient
 from main import app
-from db import db_pool
 
 
 @pytest.fixture

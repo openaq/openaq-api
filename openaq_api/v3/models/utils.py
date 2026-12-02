@@ -1,6 +1,6 @@
-from dateutil.parser import parse
-from dateutil.tz import UTC
 from datetime import date, datetime
+
+from dateutil.parser import parse
 
 
 def fix_date(
