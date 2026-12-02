@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     DATABASE_PORT: int
     API_CACHE_TIMEOUT: int = 900
     USE_SHARED_POOL: bool = False
+    LOGGING_DB: bool = True
     LOG_LEVEL: str = "INFO"
     LOG_BUCKET: str | None = None
     DOMAIN_NAME: str | None = None
