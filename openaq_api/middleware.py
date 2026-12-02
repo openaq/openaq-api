@@ -12,6 +12,7 @@ from openaq_api.models.logging import (
     HTTPLog,
     LogType,
 )
+from openaq_api.settings import settings
 
 logger = logging.getLogger("middleware")
 
@@ -94,7 +95,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             api_key=api_key,
         )
 
-        if os.environ.get("LOGGING_DB"):
+        if settings.LOGGING_DB:
             response.background = BackgroundTask(logEntry, entry, DB(request))
 
         return response
