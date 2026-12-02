@@ -295,7 +295,7 @@ async def get_mobile_gen_tiles(
 
 
 async def fetch_mobile_gen_tiles(where, db):
-    sql = f"""
+    sql = """
     """
     response = await db.fetchval(sql, where.params())
     return response
@@ -313,7 +313,7 @@ async def get_mobile_path_tiles(
 
 
 async def fetch_mobile_path_tiles(where, db):
-    sql = f"""
+    sql = """
     """
     response = await db.fetchval(sql, where.params())
     return response
@@ -331,7 +331,7 @@ async def get_mobiletiles(
 
 
 async def fetch_mobile_tiles(where, db):
-    sql = f"""
+    sql = """
     """
     response = await db.fetchval(sql, where.params())
     return response

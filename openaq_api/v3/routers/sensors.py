@@ -7,8 +7,8 @@ from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
+    Int32
 )
-
 from openaq_api.v3.models.responses import (
     SensorsResponse,
 )
@@ -23,8 +23,9 @@ router = APIRouter(
 
 
 class SensorPathQuery(QueryBaseModel):
-    sensors_id: int = Path(
-        ..., description="Limit the results to a specific sensors id", ge=1
+    sensors_id: Int32 = Path(
+        ...,
+        description="Limit the results to a specific sensors id",
     )
 
     def where(self):
@@ -33,7 +34,10 @@ class SensorPathQuery(QueryBaseModel):
 
 class LocationSensorQuery(QueryBaseModel):
     locations_id: int = Path(
-        ..., description="Limit the results to a specific sensors id", ge=1
+        ...,
+        description="Limit the results to a specific sensors id",
+        ge=1,
+        le=2147483647,
     )
 
     def where(self):

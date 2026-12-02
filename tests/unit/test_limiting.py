@@ -1,20 +1,16 @@
-from fastapi.testclient import TestClient
-import json
-import time
-import os
-import pytest
-from openaq_api.main import app
-from openaq_api.db import db_pool
 import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from openaq_api.main import app
 
 
 class FakePipeline:
-
     async def __aenter__(self):
         return self
 
-    async def __aexit__(self, exc_type, exc_value, exc_tb):
-        ...
+    async def __aexit__(self, exc_type, exc_value, exc_tb): ...
 
     def incr(self, key):
         key = re.sub(r"[\d+:]", "", key)
@@ -25,7 +21,7 @@ class FakePipeline:
         return self
 
     async def execute(self):
-        value = self.key.get('get');
+        value = self.key.get("get")
         if value:
             # just incrd
             return [int(value) + 1]
@@ -44,7 +40,7 @@ class FakeRedisClient:
         self.api_key_data = {
             "limited-api-key": {"get": "60", "ttl": 5, "rate": 60},
             "not-limited-api-key": {"get": "58", "ttl": 2, "rate": 60},
-            "new-api-key": {"ttl": -2, "rate": None}, ## this key does not exist
+            "new-api-key": {"ttl": -2, "rate": None},  ## this key does not exist
         }
 
     # is this key in the set
@@ -77,7 +73,7 @@ class FakeRedisClient:
     # just a way to increment the number of requests
     def pipeline(self):
         pipe = FakePipeline()
-        pipe.api_key_data = self.api_key_data;
+        pipe.api_key_data = self.api_key_data
         return pipe
 
 
@@ -115,26 +111,27 @@ def test_limited_key_returns_429(client):
 
 def test_not_limited_key_returns_valid_rate_headers(client):
     response = client.get("/ping", headers={"X-API-Key": "not-limited-api-key"})
-    assert response.headers.get('x-ratelimit-limit') == '60'
-    assert response.headers.get('x-ratelimit-used') == '59'
-    assert response.headers.get('x-ratelimit-remaining') == '1'
-    assert response.headers.get('x-ratelimit-reset') == '2'
+    assert response.headers.get("x-ratelimit-limit") == "60"
+    assert response.headers.get("x-ratelimit-used") == "59"
+    assert response.headers.get("x-ratelimit-remaining") == "1"
+    assert response.headers.get("x-ratelimit-reset") == "2"
 
 
 def test_limited_key_returns_valid_rate_headers(client):
     response = client.get("/ping", headers={"X-API-Key": "limited-api-key"})
-    assert response.headers.get('x-ratelimit-limit') == '60'
-    assert response.headers.get('x-ratelimit-used') == '60'
-    assert response.headers.get('x-ratelimit-remaining') == '0'
-    assert response.headers.get('x-ratelimit-reset') == '5'
+    assert response.headers.get("x-ratelimit-limit") == "60"
+    assert response.headers.get("x-ratelimit-used") == "60"
+    assert response.headers.get("x-ratelimit-remaining") == "0"
+    assert response.headers.get("x-ratelimit-reset") == "5"
+
 
 def test_new_key_returns_valid_rate_headers(client):
     response = client.get("/ping", headers={"X-API-Key": "new-api-key"})
     print(response.headers)
-    assert response.headers.get('x-ratelimit-limit') == '60'
-    assert response.headers.get('x-ratelimit-used') == '1'
-    assert response.headers.get('x-ratelimit-remaining') == '59'
-    assert response.headers.get('x-ratelimit-reset') == '-2'
+    assert response.headers.get("x-ratelimit-limit") == "60"
+    assert response.headers.get("x-ratelimit-used") == "1"
+    assert response.headers.get("x-ratelimit-remaining") == "59"
+    assert response.headers.get("x-ratelimit-reset") == "-2"
 
 
 def test_not_limited_key_returns_200(client):

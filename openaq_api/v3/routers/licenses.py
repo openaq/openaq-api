@@ -1,5 +1,5 @@
-from enum import StrEnum, auto
 import logging
+from enum import StrEnum, auto
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -10,6 +10,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import LicensesResponse
 
@@ -31,8 +32,9 @@ class LicensesPathQuery(QueryBaseModel):
         licenses_id: license ID value
     """
 
-    licenses_id: int = Path(
-        ..., description="Limit the results to a specific licenses id", ge=1
+    licenses_id: Int32 = Path(
+        ...,
+        description="Limit the results to a specific licenses id"
     )
 
     def where(self) -> str:

@@ -1,5 +1,5 @@
-from enum import StrEnum, auto
 import logging
+from enum import StrEnum, auto
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -12,6 +12,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import CountriesResponse
 
@@ -33,9 +34,8 @@ class CountryPathQuery(QueryBaseModel):
         countries_id: countries ID value
     """
 
-    countries_id: int = Path(
-        description="Limit the results to a specific country by id",
-        ge=1,
+    countries_id: Int32 = Path(
+        description="Limit the results to a specific country by id"
     )
 
     def where(self) -> str:

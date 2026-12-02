@@ -1,6 +1,7 @@
-from locust import HttpUser, task
-from random import randrange, choice
 from datetime import datetime, timedelta
+from random import choice, randrange
+
+from locust import HttpUser, task
 
 
 class HelloWorldUser(HttpUser):

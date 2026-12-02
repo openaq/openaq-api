@@ -1,4 +1,3 @@
-import pytest
 from datetime import date
 
 from openaq_api.v3.models.utils import fix_date

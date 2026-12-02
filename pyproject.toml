@@ -49,8 +49,7 @@ pytest = "^8.3.5"
 httpx = "^0.28.1"
 
 [tool.poetry.group.lint.dependencies]
-ruff = "^0.9.10"
-black = "^25.1.0"
+ruff = "^0.17.6"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
@@ -64,3 +63,38 @@ log_level = "DEBUG"
 filterwarnings = [
   "ignore::DeprecationWarning"
   ]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = ["cdk.out", "tests"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # import sorting (isort replacement)
+  "B",   # flake8-bugbear
+  "UP",  # pyupgrade
+]
+ignore = ["E501"]  # line length handled by the formatter
+
+[tool.ruff.lint.isort]
+known-first-party = ["openaq_api", "cloudfront_logs"]  # adjust to your package names
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+  "fastapi.Depends",
+  "fastapi.Security",
+  "fastapi.Query",
+  "fastapi.Path",
+  "fastapi.security.APIKeyHeader",
+]

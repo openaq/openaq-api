@@ -1,22 +1,21 @@
-import logging
-import time
-import os
 import json
+import logging
+import os
+import time
+from asyncio import wait_for
+from asyncio.exceptions import TimeoutError
 
 import asyncpg
-from openaq_api.models.auth import User
 import orjson
 from aiocache import SimpleMemoryCache, cached
 from aiocache.plugins import HitMissRatioPlugin, TimingPlugin
 from buildpg import render
 from fastapi import HTTPException, Request
-from asyncio.exceptions import TimeoutError
-from asyncio import wait_for
 
-from openaq_api.settings import settings
-
-from openaq_api.models.responses import Meta, OpenAQResult
+from openaq_api.models.auth import User
 from openaq_api.models.logging import HTTPLog
+from openaq_api.models.responses import Meta, OpenAQResult
+from openaq_api.settings import settings
 
 logger = logging.getLogger("db")
 
@@ -136,12 +135,12 @@ class DB:
                 raise HTTPException(
                     status_code=408,
                     detail="Connection timed out: Try to provide more specific query parameters or a smaller time frame.",
-                )
+                ) from None
             except Exception as e:
                 logger.error(f"Unknown database error: {e}\n{rquery}\n{args}")
                 if str(e).startswith("ST_TileEnvelope"):
-                    raise HTTPException(status_code=422, detail=f"{e}")
-                raise HTTPException(status_code=500, detail=f"{e}")
+                    raise HTTPException(status_code=422, detail=f"{e}") from None
+                raise HTTPException(status_code=500, detail=f"{e}") from None
         logger.debug(
             "query took: %s and returned:%s\n -- results_firstrow: %s",
             self.request.state.timer.mark("fetched", "since"),
@@ -323,17 +322,18 @@ class DB:
         conn = None
         try:
             conn = await asyncpg.connect(settings.DATABASE_WRITE_URL)
-            rquery, args = render(query,
-                                  api_key=entry.api_key,
-                                  endpoint=entry.path,
-                                  params=json.dumps(entry.params_obj),
-                                  status_code=entry.http_code,
-                                  agent=entry.user_agent,
-                                  counter=entry.counter,
-                                  timing=entry.timing,
-                                  rate_limiter=entry.rate_limiter,
-                                  ip_address=entry.ip
-                                  )
+            rquery, args = render(
+                query,
+                api_key=entry.api_key,
+                endpoint=entry.path,
+                params=json.dumps(entry.params_obj),
+                status_code=entry.http_code,
+                agent=entry.user_agent,
+                counter=entry.counter,
+                timing=entry.timing,
+                rate_limiter=entry.rate_limiter,
+                ip_address=entry.ip,
+            )
             await conn.fetch(rquery, *args)
             await conn.close()
         except Exception as e:

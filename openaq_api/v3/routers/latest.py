@@ -1,14 +1,23 @@
-from datetime import date, datetime
 import logging
+from datetime import date, datetime
+from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
+from openaq_api.v3.models.queries import (
+    Paging,
+    QueryBaseModel,
+    QueryBuilder,
+    SortingBase,
+)
+from openaq_api.v3.models.responses import LatestResponse
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
-from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging
+from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase, Int32
 from openaq_api.v3.models.responses import LatestResponse
+from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -59,7 +68,7 @@ class DatetimeMinQuery(QueryBaseModel):
             return f"{dt} > (:datetime_min::timestamp AT TIME ZONE {tz})"
 
 
-class ParameterLatestPathQuery(QueryBaseModel):
+class ParametersLatestPathQuery(QueryBaseModel):
     """Path query to filter results by parameters ID
 
     Inherits from QueryBaseModel
@@ -68,8 +77,9 @@ class ParameterLatestPathQuery(QueryBaseModel):
         parameters_id: countries ID value
     """
 
-    parameters_id: int = Path(
-        ..., description="Limit the results to a specific parameters id", ge=1
+    parameters_id: Int32 = Path(
+        ...,
+        description="Limit the results to a specific parameters id"
     )
 
     def where(self) -> str:
@@ -83,7 +93,24 @@ class ParameterLatestPathQuery(QueryBaseModel):
         return "m.measurands_id = :parameters_id"
 
 
-class ParametersLatestQueries(ParameterLatestPathQuery, DatetimeMinQuery, Paging): ...
+class ParametersLatestOrderBy(StrEnum):
+    locations_id = "locationsId"
+    sensors_id = "sensorsId"
+
+
+class ParametersLatestSortingQuery(SortingBase):
+    """ """
+
+    order_by: ParametersLatestOrderBy = Query(
+        ParametersLatestOrderBy.sensors_id,
+        description="Field by which to order to results.",
+        example=["sensors_id", "locations_id"],
+    )
+
+
+class ParametersLatestQueries(
+    ParametersLatestPathQuery, DatetimeMinQuery, ParametersLatestSortingQuery, Paging
+): ...
 
 
 @router.get(
@@ -115,8 +142,8 @@ class LocationLatestPathQuery(QueryBaseModel):
         locations_id: locations ID value.
     """
 
-    locations_id: int = Path(
-        description="Limit the results to a specific location by id", ge=1
+    locations_id: Int32 = Path(
+        description="Limit the results to a specific location by id"
     )
 
     def where(self) -> str:
@@ -159,9 +186,9 @@ async def fetch_latest(query, db):
     query_builder = QueryBuilder(query)
     sql = f"""
     SELECT
-      n.sensor_nodes_id AS locations_id
-      ,s.sensors_id AS sensors_id
-	  ,get_datetime_object(r.datetime_last, t.tzid) as datetime
+      n.sensor_nodes_id AS "locationsId"
+      ,s.sensors_id AS "sensorsId"
+      ,get_datetime_object(r.datetime_last, t.tzid) as datetime
       ,r.value_latest AS value
       ,json_build_object(
                 'latitude', st_y(COALESCE(r.geom_latest, n.geom))
@@ -181,6 +208,7 @@ async def fetch_latest(query, db):
     INNER JOIN
         sensors_rollup r ON (s.sensors_id = r.sensors_id)
     {query_builder.where()}
+    {query_builder.order_by()}
     {query_builder.pagination()}
     """
     response = await db.fetchPage(sql, query_builder.params())

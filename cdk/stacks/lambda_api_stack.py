@@ -1,52 +1,48 @@
-from pathlib import Path
-from typing import List
-
-
+import aws_cdk
 from aws_cdk import (
-    Environment,
-    RemovalPolicy,
-    aws_ec2,
-    aws_s3,
-    aws_sqs,
-    aws_lambda,
-    aws_logs,
-    aws_iam,
-    Stack,
-    Duration,
     CfnOutput,
+    Duration,
+    Environment,
     Fn,
-    aws_s3_notifications,
-    aws_route53 as route53,
-    aws_route53_targets as targets,
+    RemovalPolicy,
+    Stack,
+    aws_ec2,
+    aws_iam,
+    aws_lambda,
+    aws_s3,
+)
+from aws_cdk import (
     aws_certificatemanager as acm,
-    aws_cloudfront_origins as origins,
+)
+from aws_cdk import (
     aws_cloudfront as cloudfront,
 )
-from pydantic_settings import BaseSettings
-
-
-import aws_cdk
-from aws_cdk.aws_wafv2 import CfnWebACL
+from aws_cdk import (
+    aws_cloudfront_origins as origins,
+)
+from aws_cdk import (
+    aws_route53 as route53,
+)
+from aws_cdk import (
+    aws_route53_targets as targets,
+)
 from aws_cdk.aws_apigatewayv2 import HttpApi
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
-from aws_cdk.aws_lambda_event_sources import SqsEventSource
-
-
+from aws_cdk.aws_wafv2 import CfnWebACL
 from constructs import Construct
-
+from pydantic_settings import BaseSettings
 from stacks.utils import (
-    stringify_settings,
     create_dependencies_layer,
+    stringify_settings,
 )
-
 from stacks.waf_rules import (
-    custom_response_bodies,
     amazon_ip_reputation_list,
-    known_bad_inputs_rule_set,
     api_key_header_rule,
-    retired_endpoints_rule,
-    ip_rate_limiter,
+    custom_response_bodies,
     ip_block_rule,
+    ip_rate_limiter,
+    known_bad_inputs_rule_set,
+    retired_endpoints_rule,
 )
 
 
@@ -54,7 +50,7 @@ def create_waf(
     stack: Construct,
     limit: int,
     evaluation_window_sec: int,
-    block_ips: List[str] | None,
+    block_ips: list[str] | None,
 ) -> CfnWebACL:
     rules = [
         amazon_ip_reputation_list,
@@ -103,7 +99,7 @@ class LambdaApiStack(Stack):
         cert_arn: str | None,
         waf_evaluation_window_sec: int | None,
         waf_rate_limit: int | None,
-        waf_block_ips: List[str] | None,
+        waf_block_ips: list[str] | None,
         **kwargs,
     ) -> None:
         """Lambda to handle api requests"""

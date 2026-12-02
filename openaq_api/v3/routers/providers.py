@@ -1,6 +1,6 @@
 import logging
-from typing import Annotated
 from enum import StrEnum, auto
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
@@ -16,6 +16,7 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import ProvidersResponse
 
@@ -49,9 +50,8 @@ class ProviderPathQuery(QueryBaseModel):
         providers_id: providers ID value
     """
 
-    providers_id: int = Path(
-        description="Limit the results to a specific provider by id",
-        ge=1,
+    providers_id: Int32 = Path(
+        description="Limit the results to a specific provider by id"
     )
 
     def where(self):
