@@ -8,6 +8,7 @@ NOT_AUTHENTICATED_EXCEPTION = HTTPException(
     detail="Invalid credentials",
 )
 
+
 def TOO_MANY_REQUESTS(headers=None):
     return HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,

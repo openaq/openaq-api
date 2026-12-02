@@ -1,22 +1,21 @@
 import logging
 from datetime import datetime
-from openaq_api.settings import settings
-from fastapi import Security, Response
-from starlette.requests import Request
 
+from fastapi import Response, Security
 from fastapi.security import (
     APIKeyHeader,
 )
-
-from openaq_api.models.logging import (
-    TooManyRequestsLog,
-    UnauthorizedLog,
-)
+from starlette.requests import Request
 
 from openaq_api.exceptions import (
     NOT_AUTHENTICATED_EXCEPTION,
     TOO_MANY_REQUESTS,
 )
+from openaq_api.models.logging import (
+    TooManyRequestsLog,
+    UnauthorizedLog,
+)
+from openaq_api.settings import settings
 
 logger = logging.getLogger("dependencies")
 
@@ -49,7 +48,7 @@ async def check_api_key(
     """
     route = request.url.path
     # no checking or limiting for whitelistted routes
-    logger.debug(f'Explorer api key: {settings.EXPLORER_API_KEY}')
+    logger.debug(f"Explorer api key: {settings.EXPLORER_API_KEY}")
     if in_allowed_list(route):
         return api_key
     elif api_key == settings.EXPLORER_API_KEY:
@@ -69,7 +68,6 @@ async def check_api_key(
             )
             raise NOT_AUTHENTICATED_EXCEPTION
         else:
-
             # check valid key
             if await redis.sismember("keys", api_key) == 0:
                 logging.info(

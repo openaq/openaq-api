@@ -1,7 +1,5 @@
-from typing import List
-from aws_cdk.aws_wafv2 import CfnWebACL, CfnIPSet
+from aws_cdk.aws_wafv2 import CfnIPSet, CfnWebACL
 from constructs import Construct
-
 
 custom_response_bodies = {
     "ForbiddenMessage": CfnWebACL.CustomResponseBodyProperty(
@@ -173,7 +171,7 @@ def ip_rate_limiter(
     )
 
 
-def ip_block_rule(stack: Construct, ips: List[str]) -> CfnWebACL.RuleProperty:
+def ip_block_rule(stack: Construct, ips: list[str]) -> CfnWebACL.RuleProperty:
     ip_set = CfnIPSet(
         stack,
         "waf_ip_block_set",

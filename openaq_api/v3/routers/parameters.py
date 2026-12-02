@@ -92,7 +92,7 @@ class ParameterTypeQuery(QueryBaseModel):
         Returns:
             string of WHERE clause if `parameter_type` is set
         """
-        if self.parameter_type == None:
+        if self.parameter_type is None:
             return None
         return "m.parameter_type = :parameter_type"
 

@@ -1,5 +1,5 @@
-from datetime import datetime, date
-from typing import Any, List
+from datetime import date, datetime
+from typing import Any
 
 from humps import camelize
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -148,11 +148,6 @@ class LatestBase(JsonBase):
     coordinates: Coordinates
 
 
-class InstrumentBase(JsonBase):
-    id: int
-    name: str
-
-
 class ParameterBase(JsonBase):
     id: int
     name: str
@@ -206,7 +201,7 @@ class Instrument(InstrumentBase):
 
 
 class Manufacturer(ManufacturerBase):
-    instruments: List[InstrumentBase]
+    instruments: list[InstrumentBase]
 
 
 class Sensor(SensorBase):
@@ -243,12 +238,13 @@ class Location(JsonBase):
 
 
 class FlagType(JsonBase):
-    flag_types_id: int = Field(alias='id')
+    flag_types_id: int = Field(alias="id")
     label: str
     level: str
 
+
 class LocationFlag(JsonBase):
-    #model_config = ConfigDict(exclude_unset=True)
+    # model_config = ConfigDict(exclude_unset=True)
     location_id: int
     flag_type: FlagType
     datetime_from: DatetimeObject
@@ -260,11 +256,11 @@ class LocationFlag(JsonBase):
 class FlagInfo(JsonBase):
     has_flags: bool
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def check_data_type(cls, data: Any):
         if isinstance(data, bool):
-            data = { "has_flags": data }
+            data = {"has_flags": data}
         return data
 
 

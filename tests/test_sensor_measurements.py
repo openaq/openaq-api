@@ -1,7 +1,7 @@
-from fastapi.testclient import TestClient
 import json
-import time
+
 import pytest
+from fastapi.testclient import TestClient
 from main import app
 
 
@@ -24,7 +24,7 @@ class TestMeasurements:
     def test_date_filter_good(self, client):
         ## 7 is the only hourly sensor
         response = client.get(
-            f"/v3/sensors/7/measurements?datetime_from=2023-03-05&datetime_to=2023-03-06"
+            "/v3/sensors/7/measurements?datetime_from=2023-03-05&datetime_to=2023-03-06"
         )
         assert response.status_code == 200
         data = json.loads(response.content).get("results", [])
@@ -81,7 +81,7 @@ class TestHours:
     def test_date_filter_good(self, client):
         ## 7 is the only hourly sensor
         response = client.get(
-            f"/v3/sensors/7/hours?datetime_from=2023-03-05T00:00:00&datetime_to=2023-03-06T00:00:00"
+            "/v3/sensors/7/hours?datetime_from=2023-03-05T00:00:00&datetime_to=2023-03-06T00:00:00"
         )
         assert response.status_code == 200
         data = json.loads(response.content).get("results", [])
@@ -209,7 +209,6 @@ class TestHours:
 
 
 class TestDays:
-
     def test_default_good(self, client):
         response = client.get(f"/v3/sensors/{sensors_id}/days")
         assert response.status_code == 200
@@ -305,7 +304,6 @@ class TestDays:
 
 
 class TestYears:
-
     def test_default_good(self, client):
         response = client.get(f"/v3/sensors/{sensors_id}/years")
         data = json.loads(response.content).get("results", [])

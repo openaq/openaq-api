@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import fastapi
@@ -7,23 +7,18 @@ import pytest
 from buildpg import render
 from pydantic import TypeAdapter
 
-from openaq_api.v3.routers.latest import (
-    ParameterLatestPathQuery,
-    LocationLatestPathQuery,
-    DatetimeMinQuery,
-)
 from openaq_api.v3.models.queries import (
     BboxQuery,
     CommaSeparatedList,
     CountryIdQuery,
     CountryIsoQuery,
+    DateFromQuery,
     DatetimeFromQuery,
     DatetimeToQuery,
-    DateFromQuery,
     DateToQuery,
-    ManufacturersQuery,
     InstrumentsQuery,
     LicenseQuery,
+    ManufacturersQuery,
     MobileQuery,
     MonitorQuery,
     OwnerQuery,
@@ -34,6 +29,11 @@ from openaq_api.v3.models.queries import (
     RadiusQuery,
     SortingBase,
     truncate_float,
+)
+from openaq_api.v3.routers.latest import (
+    DatetimeMinQuery,
+    LocationLatestPathQuery,
+    ParameterLatestPathQuery,
 )
 from openaq_api.v3.routers.locations import LocationPathQuery, LocationsQueries
 
@@ -574,7 +574,7 @@ class TestLocationPathQuery:
     def test_location_path_query(self):
         location_queries = LocationPathQuery(locations_id=42)
         where = render(location_queries.where(), **location_queries.model_dump())
-        assert where[0] == f"id = $1"
+        assert where[0] == "id = $1"
         assert where[1] == [42]
 
     def test_id(self):

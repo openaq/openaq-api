@@ -5,16 +5,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def get_env():
-    env_name = environ.get('DOTENV', '.env')
+    env_name = environ.get("DOTENV", ".env")
     dir_name = path.basename(getcwd())
     if not env_name.startswith(".env"):
         env_name = f".env.{env_name}"
-    if dir_name == 'openaq_api':
+    if dir_name == "openaq_api":
         env_name = f"../{env_name}"
-    elif dir_name == 'cdk':
+    elif dir_name == "cdk":
         env_name = f"../{env_name}"
     return env_name
-
 
 
 class Settings(BaseSettings):

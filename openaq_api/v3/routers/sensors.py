@@ -9,7 +9,6 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     Int32
 )
-
 from openaq_api.v3.models.responses import (
     SensorsResponse,
 )

@@ -1,11 +1,11 @@
+import re
 from enum import StrEnum
 from typing import Any
 
+from dateutil.parser import parse
 from fastapi import Request, status
 from humps import camelize
 from pydantic import BaseModel, ConfigDict, Field, computed_field
-import re
-from dateutil.parser import parse
 
 
 class LogType(StrEnum):

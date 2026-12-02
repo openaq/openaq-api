@@ -2,12 +2,12 @@
 adapted from https://aws.amazon.com/blogs/mt/sending-cloudfront-standard-logs-to-cloudwatch-logs-for-analysis/
 """
 
-from io import BytesIO
-from gzip import GzipFile
-from datetime import datetime
-import logging
-from operator import itemgetter
 import json
+import logging
+from datetime import datetime
+from gzip import GzipFile
+from io import BytesIO
+from operator import itemgetter
 
 import boto3
 from pydantic import ValidationError
@@ -190,7 +190,7 @@ def parse_log_file(key: str, bucket: str):
 
             try:
                 message = parse_line(line)
-                if not str(time_in_ms) in records.keys():
+                if str(time_in_ms) not in records.keys():
                     records[str(time_in_ms)] = []
                 if not any(
                     v.get("code", None) == message.status for _, v in records.items()

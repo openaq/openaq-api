@@ -1,28 +1,27 @@
 import logging
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path
 from fastapi.exceptions import RequestValidationError
 from pydantic import model_validator
-from datetime import date, timedelta
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
     DateFromQuery,
-    DateToQuery,
     DatetimeFromQuery,
     DatetimeToQuery,
+    DateToQuery,
     Paging,
     QueryBaseModel,
     QueryBuilder,
     Int32
 )
-
 from openaq_api.v3.models.responses import (
-    MeasurementsResponse,
-    HourlyDataResponse,
-    DailyDataResponse,
     AnnualDataResponse,
+    DailyDataResponse,
+    HourlyDataResponse,
+    MeasurementsResponse,
 )
 
 logger = logging.getLogger("measurements")
@@ -62,8 +61,8 @@ class BaseDatetimeQueries(
     @model_validator(mode="after")
     @classmethod
     def check_dates_are_in_order(cls, data: Any) -> Any:
-        dt = getattr(data, "datetime_to")
-        df = getattr(data, "datetime_from")
+        dt = data.datetime_to
+        df = data.datetime_from
         if dt and df and dt <= df:
             raise RequestValidationError(
                 f"Date/time from must be older than the date/time to. User passed {df} - {dt}"
@@ -84,8 +83,8 @@ class BaseDateQueries(
     @model_validator(mode="after")
     @classmethod
     def check_dates_are_in_order(cls, data: Any) -> Any:
-        dt = getattr(data, "date_to")
-        df = getattr(data, "date_from")
+        dt = data.date_to
+        df = data.date_from
         if dt and df and dt <= df:
             raise RequestValidationError(
                 f"Date from must be older than the date to. User passed {df} - {dt}"
@@ -402,11 +401,8 @@ async def fetch_measurements(query, db):
 async def fetch_measurements_aggregated(query, aggregate_to, db):
     if aggregate_to == "hour":
         dur = "01:00:00"
-        expected_hours = 1
-        interval_seconds = 3600
     elif aggregate_to == "day":
         dur = "24:00:00"
-        interval_seconds = 3600 * 24
     else:
         raise Exception(f"{aggregate_to} is not supported")
 
@@ -637,16 +633,10 @@ async def fetch_hours_aggregated(query, aggregate_to, db):
 async def fetch_days_trends(aggregate_to, query, db):
 
     if aggregate_to == "dow":
-        period_name = "day"
         period_format = "'ID'"
-        period_first_offset = "'0sec'"
-        period_last_offset = "'0sec'"
         aggregate_to = "day"
     elif aggregate_to == "moy":
-        period_name = "month"
         period_format = "'MM'"
-        period_first_offset = "'-1sec'"
-        period_last_offset = "'+1sec'"
         aggregate_to = "month"
 
     dur = "24:00:00"
@@ -655,7 +645,6 @@ async def fetch_days_trends(aggregate_to, query, db):
     params = query.params()
     params["aggregate_to"] = aggregate_to
 
-    datetime_field_name = "date"
     if params.get("date_to") is None:
         params["date_to"] = date.today()
 
@@ -782,19 +771,16 @@ async def fetch_days_trends(aggregate_to, query, db):
 async def fetch_hours_trends(aggregate_to, query, db):
 
     if aggregate_to == "hod":
-        period_name = "hour"
         period_format = "'HH24'"
         period_first_offset = "'-1sec'"
         period_last_offset = "'+1sec'"
         aggregate_to = "hour"
     elif aggregate_to == "dow":
-        period_name = "day"
         period_format = "'ID'"
         period_first_offset = "'0sec'"
         period_last_offset = "'0sec'"
         aggregate_to = "day"
     elif aggregate_to == "moy":
-        period_name = "month"
         period_format = "'MM'"
         period_first_offset = "'-1sec'"
         period_last_offset = "'+1sec'"
@@ -933,10 +919,8 @@ async def fetch_hours_trends(aggregate_to, query, db):
 async def fetch_days_aggregated(query, aggregate_to, db):
     if aggregate_to == "year":
         dur = "1year"
-        interval_seconds = 3600 * 24 * 365.24
     elif aggregate_to == "month":
         dur = "1 month"
-        interval_seconds = 3600 * 24
     else:
         raise Exception(f"{aggregate_to} is not supported")
 
