@@ -29,7 +29,9 @@ from pydantic_core import CoreSchema, core_schema
 
 logger = logging.getLogger("queries")
 
-maxint = 2147483647
+INT32_MAX = 2**31 - 1
+
+Int32 = Annotated[int, Interval(ge=1, le=INT32_MAX)]
 
 ignore_in_docs = [
     "date_from_adj",
@@ -283,7 +285,7 @@ class ParametersQuery(QueryBaseModel):
             for filtering results to a parameter or parameeters
     """
 
-    parameters_id: CommaSeparatedList[int] | None = Query(None, description="")
+    parameters_id: CommaSeparatedList[Int32] | None = Query(None, description="")
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -303,7 +305,7 @@ class ManufacturersQuery(QueryBaseModel):
             for filtering results to a manufacturer or manufacturers
     """
 
-    manufacturers_id: CommaSeparatedList[int] | None = Query(None, description="")
+    manufacturers_id: CommaSeparatedList[Int32] | None = Query(None, description="")
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -343,7 +345,7 @@ class LicenseQuery(QueryBaseModel):
             for filtering results to a license or multiple licenses
     """
 
-    licenses_id: CommaSeparatedList[int] | None = Query(None, description="")
+    licenses_id: CommaSeparatedList[Int32] | None = Query(None, description="")
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -384,7 +386,7 @@ class ProviderQuery(QueryBaseModel):
             for filtering results to a provider or providers
     """
 
-    providers_id: CommaSeparatedList[int] | None = Query(
+    providers_id: CommaSeparatedList[Int32] | None = Query(
         None,
         description="Limit the results to a specific provider or multiple providers  with a single provider ID or a comma delimited list of IDs",
         examples=["1", "1,2,3"],
@@ -408,7 +410,7 @@ class OwnerQuery(QueryBaseModel):
             owner_contacts_id for filtering results to a provider or providers
     """
 
-    owner_contacts_id: CommaSeparatedList[int] | None = Query(
+    owner_contacts_id: CommaSeparatedList[Int32] | None = Query(
         None,
         description="Limit the results to a specific owner by owner ID with a single owner ID or comma delimited list of IDs",
     )
@@ -431,7 +433,7 @@ class CountryIdQuery(QueryBaseModel):
         filtering results to a country or countries
     """
 
-    countries_id: CommaSeparatedList[int] | None = Query(
+    countries_id: CommaSeparatedList[Int32] | None = Query(
         None,
         description="Limit the results to a specific country or countries by country ID as a single country ID or a comma delimited list of IDs",
         examples=["1", "1,2,3"],
@@ -801,7 +803,7 @@ class InstrumentsQuery(QueryBaseModel):
             for filtering results to an instrument or instruments
     """
 
-    instruments_id: CommaSeparatedList[int] | None = Query(None, description="")
+    instruments_id: CommaSeparatedList[Int32] | None = Query(None, description="")
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

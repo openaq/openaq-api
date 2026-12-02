@@ -14,6 +14,7 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import ParametersResponse
 
@@ -47,11 +48,9 @@ class ParameterPathQuery(QueryBaseModel):
         parameters_id: countries ID value
     """
 
-    parameters_id: int = Path(
+    parameters_id: Int32 = Path(
         ...,
         description="Limit the results to a specific parameters id",
-        ge=1,
-        le=2147483647,
     )
 
     def where(self) -> str:

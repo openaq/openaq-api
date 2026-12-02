@@ -15,6 +15,9 @@ from openaq_api.v3.models.queries import (
 from openaq_api.v3.models.responses import LatestResponse
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
+from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase, Int32
+from openaq_api.v3.models.responses import LatestResponse
+from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -74,11 +77,9 @@ class ParametersLatestPathQuery(QueryBaseModel):
         parameters_id: countries ID value
     """
 
-    parameters_id: int = Path(
+    parameters_id: Int32 = Path(
         ...,
-        description="Limit the results to a specific parameters id",
-        ge=1,
-        le=2147483647,
+        description="Limit the results to a specific parameters id"
     )
 
     def where(self) -> str:
@@ -141,10 +142,8 @@ class LocationLatestPathQuery(QueryBaseModel):
         locations_id: locations ID value.
     """
 
-    locations_id: int = Path(
-        description="Limit the results to a specific location by id",
-        ge=1,
-        le=2147483647,
+    locations_id: Int32 = Path(
+        description="Limit the results to a specific location by id"
     )
 
     def where(self) -> str:

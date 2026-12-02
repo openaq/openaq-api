@@ -10,6 +10,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
+    Int32
 )
 from openaq_api.v3.models.responses import ManufacturersResponse
 
@@ -31,11 +32,9 @@ class ManufacturerPathQuery(QueryBaseModel):
         manufacturers_id: manufacturers ID value
     """
 
-    manufacturers_id: int = Path(
+    manufacturers_id: Int32 = Path(
         ...,
         description="Limit the results to a specific manufacturers id",
-        ge=1,
-        le=2147483647,
     )
 
     def where(self) -> str:
