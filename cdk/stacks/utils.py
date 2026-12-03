@@ -33,7 +33,7 @@ def create_dependencies_layer(
     function_name: str,
     architecture: aws_lambda.Architecture = aws_lambda.Architecture.ARM_64,
 ) -> aws_lambda.LayerVersion:
-    arch = "aarch64" if architecture == aws_lambda.Architecture.ARM_64 else "x86_64"
+    arch = {"arm64": "aarch64", "x86_64": "x86_64"}[architecture.name]
     output_dir = ROOT / ".build" / f"{function_name}-{arch}"
     target = output_dir / "python"
     layer_id = f"openaq-{function_name}-{env_name}-dependencies"
@@ -79,7 +79,6 @@ def create_dependencies_layer(
         compileall.compile_dir(
             target,
             quiet=1,
-            workers=0,
             invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH,
         )
 

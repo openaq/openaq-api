@@ -160,7 +160,7 @@ class LambdaApiStack(Stack):
                     self,
                     f"{env_name}",
                     "openaq_api",
-                    runtime,
+                    architecture
                 ),
             ],
         )

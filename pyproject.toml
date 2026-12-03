@@ -18,7 +18,7 @@ dependencies = [
   "asyncpg (>=0.32)",
   "orjson (>=3.13.0,<4.0.0)",
   "redis (>=5.2.1,<6.0.0)",
-  "mangum (>=0.19.0,<0.20.0)",
+  "mangum (>=0.21.0,<0.22.0)",
   "uvicorn (>=0.34.0,<0.35.0)",
   "starlette (>=1.10.0,<2.0.0)",
   "buildpg (>=0.4,<0.5)",
@@ -98,3 +98,6 @@ extend-immutable-calls = [
   "fastapi.Path",
   "fastapi.security.APIKeyHeader",
 ]
+
+[tool.poetry.requires-plugins]
+poetry-plugin-export = ">=1.8"
