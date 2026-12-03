@@ -10,7 +10,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    Int32
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import OwnersResponse
 
@@ -32,8 +32,10 @@ class OwnerPathQuery(QueryBaseModel):
         owners_id: owners ID value.
     """
 
-    owners_id: Int32 = Path(
+    owners_id: int = Path(
         description="Limit the results to a specific owner by id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self) -> str:

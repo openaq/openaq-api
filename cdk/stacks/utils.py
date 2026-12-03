@@ -1,13 +1,15 @@
-import os
-import pathlib
+import compileall
 import platform
+import py_compile
 import shutil
 import subprocess
+import sys
 from os import environ
 from pathlib import Path
 
-import docker
 from aws_cdk import aws_lambda
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def dictstr(item):
@@ -18,70 +20,73 @@ def stringify_settings(data: dict):
     return dict(map(dictstr, data.model_dump(exclude_unset=True).items()))
 
 
+def _host_arch() -> str:
+    return "aarch64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
+
+runtime = aws_lambda.Runtime.PYTHON_3_14
+PYTHON_VERSION = "3.14"
+
+
 def create_dependencies_layer(
     self,
     env_name: str,
     function_name: str,
-    python_version,
+    architecture: aws_lambda.Architecture = aws_lambda.Architecture.ARM_64,
 ) -> aws_lambda.LayerVersion:
-    output_dir = f"../.build/{function_name}"
+    arch = "aarch64" if architecture == aws_lambda.Architecture.ARM_64 else "x86_64"
+    output_dir = ROOT / ".build" / f"{function_name}-{arch}"
+    target = output_dir / "python"
     layer_id = f"openaq-{function_name}-{env_name}-dependencies"
 
     if not environ.get("SKIP_BUILD"):
-        print(f"Building {layer_id} into {output_dir}")
-        if "arm" in platform.uname().version.lower():
-            shutil.copy(requirements_file, "./requirements.docker.txt")
-            client = docker.from_env()
-            print("starting docker image build...")
-            client.images.build(
-                path=".",
-                dockerfile="Dockerfile",
-                platform="linux/amd64",
-                tag="openaqapidependencies",
-                nocache=False,
-            )
-            print("docker image built.")
-            print("running docker container.")
-            client.containers.run(
-                image="openaqapidependencies",
-                remove=True,
-                volumes=[f"{str(Path(__file__).resolve().parent.parent)}:/tmp/"],
-                user=0,
-            )
-            p = pathlib.Path(f"{output_dir}").resolve().absolute()
-            if not os.path.exists(p):
-                os.mkdir(p)
-            print("cleaning up")
-            shutil.move("./python", str(p))
-            os.remove("./requirements.docker.txt")
-        else:
-            ## migrate to the package/function directory to export and install
-            subprocess.run(
-                f"""
-                 cd ../{function_name} && poetry export --only main -o requirements.txt --without-hashes && \
-                 poetry run python -m pip install -qq -r requirements.txt \
-                 -t {output_dir}/python && \
-                 cd {output_dir} && \
-                 find . -type f -name '*.pyc' | \
-                 while read f; do n=$(echo $f | \
-                 sed 's/__pycache__\\///' | \
-                 sed 's/.cpython-[2-3][0-9]+//'); \
-                 cp $f $n; \
-                 done \
-                 && find . -type d -a -name '__pycache__' -print0 | xargs -0 rm -rf \
-                 && find . -type d -a -name 'tests' -print0 | xargs -0 rm -rf \
-                 && find . -type d -a -name '*.dist-info' -print0 | xargs -0 rm -rf \
-                 && find . -type f -a -name '*.so' -print0 | xargs -0 strip --strip-unneeded
-                 """,
-                shell=True,
-            )
+        print(f"Building {layer_id} ({arch}) into {output_dir}")
+        shutil.rmtree(output_dir, ignore_errors=True)
+        target.mkdir(parents=True)
 
-    layer_code = aws_lambda.Code.from_asset(output_dir)
+        function_dir = ROOT / function_name
+        requirements = function_dir / "requirements.txt"
+        subprocess.run(
+            ["poetry", "export", "--only", "main", "--without-hashes",
+             "-o", str(requirements)],
+            cwd=function_dir,
+            check=True,
+        )
+
+        subprocess.run(
+            [
+                sys.executable, "-m", "pip", "install", "-q",
+                "-r", str(requirements),
+                "--target", str(target),
+                "--platform", f"manylinux2014_{arch}",
+                "--platform", f"manylinux_2_28_{arch}",
+                "--implementation", "cp",
+                "--python-version", PYTHON_VERSION,
+                "--only-binary=:all:",
+            ],
+            check=True,
+        )
+
+        for pattern in ("__pycache__", "tests", "*.dist-info"):
+            for d in target.rglob(pattern):
+                if d.is_dir():
+                    shutil.rmtree(d, ignore_errors=True)
+
+        if platform.system() == "Linux" and _host_arch() == arch and shutil.which("strip"):
+            for so in target.rglob("*.so"):
+                subprocess.run(["strip", "--strip-unneeded", str(so)], check=False)
+
+        # prcompile to pyc for cold start https://dev.to/aws-builders/reducing-aws-lambda-cold-starts-3eea
+        compileall.compile_dir(
+            target,
+            quiet=1,
+            workers=0,
+            invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH,
+        )
 
     return aws_lambda.LayerVersion(
         self,
         layer_id,
-        code=layer_code,
-        compatible_architectures=[aws_lambda.Architecture.X86_64],
-        compatible_runtimes=[python_version],
+        code=aws_lambda.Code.from_asset(str(output_dir)),
+        compatible_architectures=[architecture],
+        compatible_runtimes=[runtime],
     )

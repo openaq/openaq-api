@@ -12,7 +12,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    Int32
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import CountriesResponse
 
@@ -34,8 +34,10 @@ class CountryPathQuery(QueryBaseModel):
         countries_id: countries ID value
     """
 
-    countries_id: Int32 = Path(
-        description="Limit the results to a specific country by id"
+    countries_id: int = Path(
+        description="Limit the results to a specific country by id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self) -> str:

@@ -77,6 +77,10 @@ def create_waf(
     return waf
 
 
+runtime = aws_lambda.Runtime.PYTHON_3_14
+architecture = aws_lambda.Architecture.ARM_64
+
+
 class LambdaApiStack(Stack):
     def __init__(
         self,
@@ -143,8 +147,8 @@ class LambdaApiStack(Stack):
                 ],
             ),
             handler="openaq_api.main.handler",
-            runtime=aws_lambda.Runtime.PYTHON_3_11,
-            architecture=aws_lambda.Architecture.X86_64,
+            runtime=runtime,
+            architecture=architecture,
             vpc=vpc,
             allow_public_subnet=True,
             memory_size=api_lambda_memory_size,
@@ -156,7 +160,7 @@ class LambdaApiStack(Stack):
                     self,
                     f"{env_name}",
                     "openaq_api",
-                    aws_lambda.Runtime.PYTHON_3_11,
+                    runtime,
                 ),
             ],
         )
