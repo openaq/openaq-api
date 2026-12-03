@@ -10,7 +10,7 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    Int32
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import InstrumentsResponse
 
@@ -33,9 +33,11 @@ class ManufacturerInstrumentsQuery(QueryBaseModel):
         manufacturers_id: manufacturers ID value
     """
 
-    manufacturers_id: Int32 = Path(
+    manufacturers_id: int = Path(
         ...,
-        description="Limit results to a specific manufacturer id"
+        description="Limit results to a specific manufacturer id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self) -> str:
@@ -51,9 +53,11 @@ class InstrumentPathQuery(QueryBaseModel):
         instruments_id: instruments ID value
     """
 
-    instruments_id: Int32 = Path(
+    instruments_id: int = Path(
         ...,
-        description="Limit the results to a specific instruments id"
+        description="Limit the results to a specific instruments id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self) -> str:

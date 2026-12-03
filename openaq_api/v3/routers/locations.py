@@ -22,7 +22,7 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
-    Int32
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import LocationsResponse
 
@@ -56,8 +56,10 @@ class LocationPathQuery(QueryBaseModel):
         locations_id: locations ID value.
     """
 
-    locations_id: Int32 = Path(
-        description="Limit the results to a specific location by id"
+    locations_id: int = Path(
+        description="Limit the results to a specific location by id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self) -> str:
