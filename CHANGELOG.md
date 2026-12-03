@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+
+## unreleased
+
+### Changed
+
+  - Upgradede from Python 3.11 to Python 3.14
+  - Switched deployment architecture from x86_64 to ARM64
+  - Replaced the Docker-based dependency layer build with a cross-platform `pip` install of manylinux wheels.
+  - Path ID parameters again use `int` with bounds (`ge=1`, `le=INT32_MAX`) instead of the `Int32` type.
+  - Upgraded dependencies to FastAPI 0.165, Starlette 1.10, Pydantic 2.14, asyncpg 0.32, aws-cdk-lib 2.278 and pytest 9.2
+  - Added `poetry-plugin-export` as a required Poetry plugin
+
+### Fixed
+
+  - Tests now use the correct `ParametersLatestPathQuery` class name 
+
+
 ## [2026-12-02]
 
 ### Added
