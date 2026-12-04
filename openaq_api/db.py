@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import time
 from asyncio import wait_for
 from asyncio.exceptions import TimeoutError
@@ -97,6 +98,9 @@ class DB:
         )
         return self.request.app.state.pool
 
+    def _route(self) -> str:
+        return re.sub(r"/[0-9]+", "/:id", self.request.url.path)
+
     @cached(settings.API_CACHE_TIMEOUT, **cache_config)
     async def fetch(
         self, query, kwargs, timeout=DEFAULT_CONNECTION_TIMEOUT, config=None
@@ -124,12 +128,15 @@ class DB:
                 r = await wait_for(con.fetch(rquery, *args), timeout=timeout)
                 await tr.commit()
             except asyncpg.exceptions.UndefinedColumnError as e:
-                logger.error(f"Undefined Column Error: {e}\n{rquery}\n{args}")
+                logger.error(f"Undefined Column Error [{self._route()}]: {e}\n{rquery}\n{args}")
                 raise ValueError(f"{e}") from e
             except asyncpg.exceptions.CharacterNotInRepertoireError as e:
+                logger.error(f"Character Error [{self._route()}]: {e}")
                 raise ValueError(f"{e}") from e
             except asyncpg.exceptions.DataError as e:
-                logger.error(f"Data Error: {e}\n{rquery}\n{args}")
+                logger.error(
+                    f"Data Error [{self._route()}] {type(e).__name__}: {e}\n{rquery}\n{args}"
+                )
                 raise ValueError(f"{e}") from e
             except TimeoutError:
                 raise HTTPException(
@@ -137,7 +144,7 @@ class DB:
                     detail="Connection timed out: Try to provide more specific query parameters or a smaller time frame.",
                 ) from None
             except Exception as e:
-                logger.error(f"Unknown database error: {e}\n{rquery}\n{args}")
+                logger.error(f"Unknown database error [{self._route()}]: {e}\n{rquery}\n{args}")
                 if str(e).startswith("ST_TileEnvelope"):
                     raise HTTPException(status_code=422, detail=f"{e}") from None
                 raise HTTPException(status_code=500, detail=f"{e}") from None
