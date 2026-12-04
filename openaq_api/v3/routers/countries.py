@@ -13,7 +13,6 @@ from openaq_api.v3.models.queries import (
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import CountriesResponse
 

@@ -17,7 +17,6 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import ProvidersResponse
 
@@ -64,6 +63,7 @@ class ProviderPathQuery(QueryBaseModel):
             string of WHERE clause
         """
         return "id = :providers_id"
+
 
 class ParametersSorting(SortingBase):
     order_by: ProvidersSortFields | None = Query(
