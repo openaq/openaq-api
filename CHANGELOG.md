@@ -5,13 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
-## [Unreleased]
+## [2026-12-04]
 
 ### Added
   - Additional logging for exceptions in db.py fetch
 
 ### Changed
-
   - Upgradede from Python 3.11 to Python 3.14
   - Switched deployment architecture from x86_64 to ARM64
   - Replaced the Docker-based dependency layer build with a cross-platform `pip` install of manylinux wheels.
@@ -20,9 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Added `poetry-plugin-export` as a required Poetry plugin
 
 ### Fixed
-
-  - Tests now use the correct `ParametersLatestPathQuery` class name 
-
+  - Tests now use the correct `ParametersLatestPathQuery` class name
+  - Fix typo in middleware `last_mark`, changing `last_make` to `last_mark`
 
 ## [2026-12-02]
 
