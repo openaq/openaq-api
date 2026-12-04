@@ -128,7 +128,9 @@ class DB:
                 r = await wait_for(con.fetch(rquery, *args), timeout=timeout)
                 await tr.commit()
             except asyncpg.exceptions.UndefinedColumnError as e:
-                logger.error(f"Undefined Column Error [{self._route()}]: {e}\n{rquery}\n{args}")
+                logger.error(
+                    f"Undefined Column Error [{self._route()}]: {e}\n{rquery}\n{args}"
+                )
                 raise ValueError(f"{e}") from e
             except asyncpg.exceptions.CharacterNotInRepertoireError as e:
                 logger.error(f"Character Error [{self._route()}]: {e}")
@@ -144,7 +146,9 @@ class DB:
                     detail="Connection timed out: Try to provide more specific query parameters or a smaller time frame.",
                 ) from None
             except Exception as e:
-                logger.error(f"Unknown database error [{self._route()}]: {e}\n{rquery}\n{args}")
+                logger.error(
+                    f"Unknown database error [{self._route()}]: {e}\n{rquery}\n{args}"
+                )
                 if str(e).startswith("ST_TileEnvelope"):
                     raise HTTPException(status_code=422, detail=f"{e}") from None
                 raise HTTPException(status_code=500, detail=f"{e}") from None

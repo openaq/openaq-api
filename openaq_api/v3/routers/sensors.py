@@ -4,11 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path
 
 from openaq_api.db import DB
-from openaq_api.v3.models.queries import (
-    QueryBaseModel,
-    QueryBuilder,
-    INT32_MAX
-)
+from openaq_api.v3.models.queries import INT32_MAX, QueryBaseModel, QueryBuilder
 from openaq_api.v3.models.responses import (
     SensorsResponse,
 )
@@ -26,8 +22,8 @@ class SensorPathQuery(QueryBaseModel):
     sensors_id: int = Path(
         ...,
         description="Limit the results to a specific sensors id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self):

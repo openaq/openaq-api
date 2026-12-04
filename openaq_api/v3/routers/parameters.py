@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     BboxQuery,
     CountryIdQuery,
     CountryIsoQuery,
@@ -14,7 +15,6 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import ParametersResponse
 
@@ -51,8 +51,8 @@ class ParameterPathQuery(QueryBaseModel):
     parameters_id: int = Path(
         ...,
         description="Limit the results to a specific parameters id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self) -> str:

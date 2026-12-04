@@ -7,18 +7,15 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     Paging,
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import LatestResponse
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
-from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase, Int32
-from openaq_api.v3.models.responses import LatestResponse
-from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -81,8 +78,8 @@ class ParametersLatestPathQuery(QueryBaseModel):
     parameters_id: int = Path(
         ...,
         description="Limit the results to a specific parameters id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self) -> str:
@@ -146,9 +143,7 @@ class LocationLatestPathQuery(QueryBaseModel):
     """
 
     locations_id: int = Path(
-        description="Limit the results to a specific location by id",
-        ge = 1,
-        le = INT32_MAX
+        description="Limit the results to a specific location by id", ge=1, le=INT32_MAX
     )
 
     def where(self) -> str:

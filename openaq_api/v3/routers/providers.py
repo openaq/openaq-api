@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     BboxQuery,
     CountryIdQuery,
     CountryIsoQuery,
@@ -16,7 +17,6 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import ProvidersResponse
 
@@ -51,9 +51,7 @@ class ProviderPathQuery(QueryBaseModel):
     """
 
     providers_id: int = Path(
-        description="Limit the results to a specific provider by id",
-        ge =1,
-        le = INT32_MAX
+        description="Limit the results to a specific provider by id", ge=1, le=INT32_MAX
     )
 
     def where(self):
@@ -65,10 +63,6 @@ class ProviderPathQuery(QueryBaseModel):
             string of WHERE clause
         """
         return "id = :providers_id"
-
-
-class ProvidersSortFields(StrEnum):
-    ID = auto()
 
 
 class ParametersSorting(SortingBase):
