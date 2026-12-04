@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     Paging,
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import InstrumentsResponse
 
@@ -36,8 +36,8 @@ class ManufacturerInstrumentsQuery(QueryBaseModel):
     manufacturers_id: int = Path(
         ...,
         description="Limit results to a specific manufacturer id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self) -> str:
@@ -56,8 +56,8 @@ class InstrumentPathQuery(QueryBaseModel):
     instruments_id: int = Path(
         ...,
         description="Limit the results to a specific instruments id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self) -> str:

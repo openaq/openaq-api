@@ -8,13 +8,13 @@ from typing import Any
 
 import orjson
 from fastapi import Depends, FastAPI, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from mangum import Mangum
 from pydantic import BaseModel, ValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, RedirectResponse
 
 from openaq_api.db import db_pool
@@ -25,6 +25,7 @@ from openaq_api.middleware import (
 )
 from openaq_api.models.logging import InfrastructureErrorLog
 from openaq_api.settings import settings
+from openaq_api.v3.errors import http_exception_handler, validation_exception_handler
 
 # V3 routers
 from openaq_api.v3.routers import (
@@ -161,16 +162,21 @@ class OpenAQValidationResponse(BaseModel):
     detail: list[OpenAQValidationResponseDetail] | None = None
 
 
-@app.exception_handler(RequestValidationError)
-async def openaq_request_validation_exception_handler(
-    request: Request, exc: RequestValidationError
-):
-    return ORJSONResponse(status_code=422, content=jsonable_encoder(str(exc)))
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
 
 @app.exception_handler(ValidationError)
-async def openaq_exception_handler(request: Request, exc: ValidationError):
-    return ORJSONResponse(status_code=422, content=jsonable_encoder(str(exc)))
+async def internal_validation_error_handler(request: Request, exc: ValidationError):
+    logger.error(f"Unhandled pydantic ValidationError on {request.url.path}: {exc}")
+    return ORJSONResponse(
+        status_code=500,
+        content={
+            "status": 500,
+            "error": "internal_server_error",
+            "message": "Something went wrong on our side. Please try again later.",
+        },
+    )
 
 
 @app.get("/ping", include_in_schema=False)

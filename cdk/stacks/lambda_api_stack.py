@@ -157,10 +157,7 @@ class LambdaApiStack(Stack):
             timeout=Duration.seconds(api_lambda_timeout),
             layers=[
                 create_dependencies_layer(
-                    self,
-                    f"{env_name}",
-                    "openaq_api",
-                    architecture
+                    self, f"{env_name}", "openaq_api", architecture
                 ),
             ],
         )
