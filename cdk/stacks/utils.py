@@ -23,6 +23,7 @@ def stringify_settings(data: dict):
 def _host_arch() -> str:
     return "aarch64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
 
+
 runtime = aws_lambda.Runtime.PYTHON_3_14
 PYTHON_VERSION = "3.14"
 
@@ -46,21 +47,38 @@ def create_dependencies_layer(
         function_dir = ROOT / function_name
         requirements = function_dir / "requirements.txt"
         subprocess.run(
-            ["poetry", "export", "--only", "main", "--without-hashes",
-             "-o", str(requirements)],
+            [
+                "poetry",
+                "export",
+                "--only",
+                "main",
+                "--without-hashes",
+                "-o",
+                str(requirements),
+            ],
             cwd=function_dir,
             check=True,
         )
 
         subprocess.run(
             [
-                sys.executable, "-m", "pip", "install", "-q",
-                "-r", str(requirements),
-                "--target", str(target),
-                "--platform", f"manylinux2014_{arch}",
-                "--platform", f"manylinux_2_28_{arch}",
-                "--implementation", "cp",
-                "--python-version", PYTHON_VERSION,
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "-q",
+                "-r",
+                str(requirements),
+                "--target",
+                str(target),
+                "--platform",
+                f"manylinux2014_{arch}",
+                "--platform",
+                f"manylinux_2_28_{arch}",
+                "--implementation",
+                "cp",
+                "--python-version",
+                PYTHON_VERSION,
                 "--only-binary=:all:",
             ],
             check=True,
@@ -71,7 +89,11 @@ def create_dependencies_layer(
                 if d.is_dir():
                     shutil.rmtree(d, ignore_errors=True)
 
-        if platform.system() == "Linux" and _host_arch() == arch and shutil.which("strip"):
+        if (
+            platform.system() == "Linux"
+            and _host_arch() == arch
+            and shutil.which("strip")
+        ):
             for so in target.rglob("*.so"):
                 subprocess.run(["strip", "--strip-unneeded", str(so)], check=False)
 

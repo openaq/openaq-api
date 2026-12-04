@@ -14,7 +14,7 @@ import fastapi
 import humps
 from annotated_types import Interval
 from fastapi import Path, Query
-from fastapi.exceptions import HTTPException
+from fastapi.exceptions import RequestValidationError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -25,7 +25,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic_core import CoreSchema, core_schema
+from pydantic_core import CoreSchema, PydanticCustomError, core_schema
 
 logger = logging.getLogger("queries")
 
@@ -100,7 +100,6 @@ def parameter_dependency_from_model(name: str, model_class):
             return {model_class.__name__}({kwargs})
         """
     )
-
 
     compiled = compile(code, "string", "exec")
     env = {model_class.__name__: model_class}
@@ -197,10 +196,10 @@ class QueryBaseModel(ABC, BaseModel):
         try:
             super().__init__(**kwargs)
         except ValidationError as e:
-            errors = e.errors()
+            errors = e.errors(include_url=False)
             for error in errors:
-                error["loc"] = ("query",) + error["loc"]
-            raise HTTPException(422, detail=errors) from None
+                error["loc"] = ("query", *error["loc"])
+            raise RequestValidationError(errors) from None
 
     model_config = ConfigDict(
         str_min_length=1,
@@ -465,10 +464,15 @@ class CountryIsoQuery(QueryBaseModel):
     @model_validator(mode="before")
     @classmethod
     def check_only_one(cls, values):
-        countries_id = values.get("countries_id", None)
-        iso = values.get("iso", None)
+        if not isinstance(values, dict):
+            return values
+        countries_id = values.get("countries_id")
+        iso = values.get("iso")
         if countries_id is not None and iso is not None:
-            raise ValueError("Cannot pass both countries_id and iso code")
+            raise PydanticCustomError(
+                "conflicting_country_filters",
+                "Use either 'countries_id' or 'iso' to filter by country, not both.",
+            )
         return values
 
     def where(self) -> str | None:
@@ -729,15 +733,34 @@ class RadiusQuery(QueryBaseModel):
             ValueError: if `coordinates` x value is outside range [-180, 180] or
             or if y value is outside range [-90,90]
         """
-        if v:
-            errors = []
-            lat, lng = [float(x) for x in v.split(",")]
-            if lat > 90 or lat < -90:
-                errors.append("foo")
-            if lng > 180 or lng < -180:
-                errors.append("foo")
-            if errors:
-                raise ValueError(f"Invalid coordinates. Error(s): {' '.join(errors)}")
+        if v is None:
+            return v
+        parts = v.split(",")
+        if len(parts) != 2:
+            raise PydanticCustomError(
+                "coordinates_format",
+                "'coordinates' must be 'latitude,longitude', e.g. 38.907,-77.037. Got '{value}'.",
+                {"value": v},
+            )
+        try:
+            lat, lon = (float(p) for p in parts)
+        except ValueError:
+            raise PydanticCustomError(
+                "coordinates_not_numeric",
+                "'coordinates' must contain two numbers, e.g. 38.907,-77.037. Got '{value}'.",
+                {"value": v},
+            ) from None
+        problems = []
+        if not -90 <= lat <= 90:
+            problems.append(f"latitude {lat} must be between -90 and 90")
+        if not -180 <= lon <= 180:
+            problems.append(f"longitude {lon} must be between -180 and 180")
+        if problems:
+            raise PydanticCustomError(
+                "coordinates_out_of_range",
+                "Invalid coordinates: {problems}. Note the order is latitude,longitude.",
+                {"problems": "; ".join(problems)},
+            )
         return v
 
     @model_validator(mode="before")
@@ -753,17 +776,24 @@ class RadiusQuery(QueryBaseModel):
             set or if `coordinates` is set but `radius` is not set or if
             `coordinates` is not set but `radius` is set.
         """
-        bbox = values.get("bbox", None)
-        coordinates = values.get("coordinates", None)
-        radius = values.get("radius", None)
+        bbox = values.get("bbox")
+        coordinates = values.get("coordinates")
+        radius = values.get("radius")
         if bbox is not None and (coordinates is not None or radius is not None):
-            raise ValueError(
-                "Cannot pass both bounding box and coordinate/radius query in the same URL"
+            raise PydanticCustomError(
+                "conflicting_spatial_filters",
+                "Use either 'bbox' or 'coordinates' with 'radius', not both.",
             )
         if coordinates is not None and radius is None:
-            raise ValueError("Coordinates must be passed with a radius")
+            raise PydanticCustomError(
+                "radius_required",
+                "'coordinates' must be used together with 'radius' (meters, max 25000).",
+            )
         if coordinates is None and radius is not None:
-            raise ValueError("Radius must be passed with a coordinate pair")
+            raise PydanticCustomError(
+                "coordinates_required",
+                "'radius' must be used together with 'coordinates' (latitude,longitude).",
+            )
         return values
 
     def fields(self, geometry_field: str = "geog") -> str | None:
@@ -824,7 +854,7 @@ class BboxQuery(QueryBaseModel):
 
     bbox: str | None = Query(
         None,
-        pattern=r"-?\d{1,3}\.?\d*,-?\d{1,2}\.?\d*,-?\d{1,3}\.?\d*,-?\d{1,2}\.?\d*",
+        pattern=r"^-?\d{1,3}\.?\d*,-?\d{1,2}\.?\d*,-?\d{1,3}\.?\d*,-?\d{1,2}\.?\d*$",
         description="geospatial bounding box of Min X, min Y, max X, max Y in WGS 84 coordinates. Up to 4 decimal points of precision, addtional decimal precision will be truncated to 4 decimal points precision e.g. -77.037,38.907,-77.0,39.910",
         examples=["-77.1200,38.7916,-76.9094,38.9955"],
     )
@@ -837,24 +867,32 @@ class BboxQuery(QueryBaseModel):
             ValueError: if `bbox` is not in correct order or values fall outside
             coordinate range.
         """
-        if v:
-            errors = []
-            bbox = [float(x) for x in v.split(",")]
-            minx, miny, maxx, maxy = bbox
-            if not (minx >= -180 and minx <= 180):
-                errors.append("X min must be between -180 and 180")
-            if not (miny >= -90 and miny <= 90):
-                errors.append("Y min must be between -90 and 90")
-            if not (maxx >= -180 and maxx <= 180):
-                errors.append("X max must be between -180 and 180")
-            if not (maxy >= -90 and maxy <= 90):
-                errors.append("Y max must be between -90 and 90")
-            if minx > maxx:
-                errors.append("X max must be greater than or equal to X min")
-            if miny > maxy:
-                errors.append("Y max must be greater than or equal to Y min")
-            if errors:
-                raise ValueError("Invalid bounding box. Error(s): " + " ".join(errors))
+        if not v:
+            return v
+        minx, miny, maxx, maxy = (float(x) for x in v.split(","))
+        problems = []
+        if not -180 <= minx <= 180:
+            problems.append(f"min longitude {minx} must be between -180 and 180")
+        if not -90 <= miny <= 90:
+            problems.append(f"min latitude {miny} must be between -90 and 90")
+        if not -180 <= maxx <= 180:
+            problems.append(f"max longitude {maxx} must be between -180 and 180")
+        if not -90 <= maxy <= 90:
+            problems.append(f"max latitude {maxy} must be between -90 and 90")
+        if minx > maxx:
+            problems.append(
+                f"min longitude {minx} must be less than or equal to max longitude {maxx}"
+            )
+        if miny > maxy:
+            problems.append(
+                f"min latitude {miny} must be less than or equal to max latitude {maxy}"
+            )
+        if problems:
+            raise PydanticCustomError(
+                "invalid_bbox",
+                "Invalid 'bbox': {problems}. Expected order is min longitude, min latitude, max longitude, max latitude, e.g. -0.327187,5.507494,-0.079994,5.628628.",
+                {"problems": "; ".join(problems)},
+            )
         return v
 
     @computed_field(return_type=float | None)
