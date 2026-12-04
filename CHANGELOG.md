@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+  - Additional logging for exceptions in db.py fetch
+
 ### Changed
 
   - Upgradede from Python 3.11 to Python 3.14
