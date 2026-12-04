@@ -52,7 +52,7 @@ class Timer:
             "since": round((now - self.last_mark) * 1000, 1),
             "total": round((now - self.start_time) * 1000, 1),
         }
-        self.last_make = now
+        self.last_mark = now
         self.marks.append(mrk)
         logger.debug(f"TIMER ({key}): {mrk['since']}")
         return mrk.get(return_time)

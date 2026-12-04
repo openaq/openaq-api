@@ -133,5 +133,9 @@
         ]
       }
     ]
+  },
+  "security-group:account=470049585876:region=us-east-1:securityGroupId=sg-0b89a0bf0011de7a4": {
+    "securityGroupId": "sg-0b89a0bf0011de7a4",
+    "allowAllOutbound": false
   }
 }

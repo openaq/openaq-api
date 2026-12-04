@@ -15,7 +15,7 @@ from openaq_api.v3.models.queries import (
     Paging,
     QueryBaseModel,
     QueryBuilder,
-    Int32
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import (
     AnnualDataResponse,
@@ -34,9 +34,11 @@ router = APIRouter(
 
 
 class SensorQuery(QueryBaseModel):
-    sensors_id: Int32 = Path(
+    sensors_id: int = Path(
         ...,
         description="Limit the results to a specific sensors id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self):
@@ -44,9 +46,11 @@ class SensorQuery(QueryBaseModel):
 
 
 class LocationSensorQuery(QueryBaseModel):
-    locations_id: Int32 = Path(
+    locations_id: int = Path(
         ...,
         description="Limit the results to a specific sensors id",
+        ge = 1,
+        le = INT32_MAX
     )
 
     def where(self):

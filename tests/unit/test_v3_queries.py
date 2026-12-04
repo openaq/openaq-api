@@ -33,7 +33,7 @@ from openaq_api.v3.models.queries import (
 from openaq_api.v3.routers.latest import (
     DatetimeMinQuery,
     LocationLatestPathQuery,
-    ParameterLatestPathQuery,
+    ParametersLatestPathQuery,
 )
 from openaq_api.v3.routers.locations import LocationPathQuery, LocationsQueries
 
@@ -611,9 +611,9 @@ class TestManufacturersQueries:
         assert params == {"manufacturers_id": None}
 
 
-class TestParameterLatestPathQuery:
+class TestParametersLatestPathQuery:
     def test_has_value(self):
-        parameter_latest_path_query = ParameterLatestPathQuery(parameters_id=42)
+        parameter_latest_path_query = ParametersLatestPathQuery(parameters_id=42)
         where = parameter_latest_path_query.where()
         params = parameter_latest_path_query.model_dump()
         assert where == "m.measurands_id = :parameters_id"
@@ -621,7 +621,7 @@ class TestParameterLatestPathQuery:
 
     def test_no_value(self):
         with pytest.raises(fastapi.exceptions.HTTPException):
-            ParameterLatestPathQuery()
+            ParametersLatestPathQuery()
 
 
 class TestLocationLatestPathQuery:
