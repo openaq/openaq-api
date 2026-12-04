@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .queries import QueryBaseModel
+from openaq_api.v3.models.queries import QueryBaseModel
 
 DATE_ERROR_TYPES = {
     "datetime_parsing",
@@ -53,30 +53,30 @@ def describe(error: dict) -> dict:
     index = next((p for p in loc[1:] if isinstance(p, int)), None)
 
     if param is None:
-        subject = "The request"
+        value = "The request"
     elif index is not None:
-        subject = f"Item {index + 1} in '{param}'"
+        value = f"Item {index + 1} in '{param}'"
     else:
-        subject = f"'{param}'"
+        value = f"'{param}'"
 
-    etype = error["type"]
+    error_type = error["type"]
     ctx = {k: v for k, v in (error.get("ctx") or {}).items() if k != "error"}
 
-    if etype in DATE_ERROR_TYPES:
+    if error_type in DATE_ERROR_TYPES:
         code = "invalid_date"
-        message = f"{subject} must be an ISO-8601 date or datetime, e.g. 2026-01-01 or 2026-01-01T14:42:02-07:00."
-    elif etype in TEMPLATES:
-        code = etype
+        message = f"{value} must be an ISO-8601 date or datetime, e.g. 2026-01-01 or 2026-01-01T14:42:02-07:00."
+    elif error_type in TEMPLATES:
+        code = error_type
         try:
-            message = TEMPLATES[etype].format(subject=subject, **ctx)
+            message = TEMPLATES[error_type].format(value=value, **ctx)
         except KeyError, IndexError:
-            message = f"{subject}: {error['msg']}"
+            message = f"{value}: {error['msg']}"
     else:
-        code = etype
+        code = error_type
         message = error["msg"].removeprefix("Value error, ")
 
     item = {"parameter": param, "code": code, "message": message}
-    if etype != "missing" and error.get("input") is not None:
+    if error_type != "missing" and error.get("input") is not None:
         item["received"] = str(error["input"])
     if param and param in param_examples():
         item["examples"] = param_examples()[param]
@@ -84,7 +84,8 @@ def describe(error: dict) -> dict:
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    seen, errors = set(), []
+    seen = set()
+    errors = []
     for raw in exc.errors():
         item = describe(raw)
         key = (item["parameter"], item["code"], item["message"])
