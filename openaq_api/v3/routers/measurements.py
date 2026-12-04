@@ -16,6 +16,7 @@ from openaq_api.v3.models.queries import (
     Paging,
     QueryBaseModel,
     QueryBuilder,
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import (
     AnnualDataResponse,

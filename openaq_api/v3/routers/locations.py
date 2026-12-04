@@ -23,6 +23,7 @@ from openaq_api.v3.models.queries import (
     QueryBuilder,
     RadiusQuery,
     SortingBase,
+    INT32_MAX
 )
 from openaq_api.v3.models.responses import LocationsResponse
 
