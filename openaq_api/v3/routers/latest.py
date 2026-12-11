@@ -3,7 +3,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from openaq_api.cache import cached
 from openaq_api.db import DB
@@ -125,6 +125,7 @@ async def parameters_latest_get(
     parameters_latest: Annotated[
         ParametersLatestQueries, Depends(ParametersLatestQueries.depends())
     ],
+    request: Request,
     db: DB = Depends(),
 ):
     response = await fetch_latest(parameters_latest, db)
@@ -173,6 +174,7 @@ async def location_latest_get(
     locations_latest: Annotated[
         LocationsLatestQueries, Depends(LocationsLatestQueries.depends())
     ],
+    request: Request,
     db: DB = Depends(),
 ):
     response = await fetch_latest(locations_latest, db)
