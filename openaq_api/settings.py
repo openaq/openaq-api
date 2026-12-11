@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     REDIS_HOST: str | None = None
     REDIS_PORT: int | None = 6379
 
+    CHACING: bool = True
     RATE_LIMITING: bool = False
     RATE_AMOUNT_KEY: int | None = None
     USER_AGENT: str | None = None
