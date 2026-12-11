@@ -6,11 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
 
-## [Unreleased]
+## [2026-12-11]
 
 ### Added
 - Structured error responses for all HTTP errors: `status`, `error`, `message`, plus an `errors` list on 422s with 
   `parameter`, `code`, `message`, `received` and `examples` per item.
+  - Redis response caching via a new `@cached` decorator:
+  - `GET /v3/locations`
+  - `GET /v3/locations/{locations_id}`
+  - `GET /v3/locations/{locations_id}/latest`
+  - `GET /v3/parameters/{parameters_id}/latest`
 
 ### Changed
 - Validation messages rewritten to be human-readable.
