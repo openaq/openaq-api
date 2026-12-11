@@ -27,7 +27,7 @@ def build_key(request: Request, prefix: str) -> str:
 
 
 def respond(body_gzip: bytes, status: str, request: Request) -> Response:
-    headers = {"X-Cache": status, "Vary": "Accept-Encoding"}
+    headers = {"X-OpenAQ-Cache": status, "Vary": "Accept-Encoding"}
     if "gzip" in request.headers.get("accept-encoding", "").lower():
         headers["Content-Encoding"] = "gzip"
         content = body_gzip

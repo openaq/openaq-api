@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+from openaq_api.cache import cached
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
     INT32_MAX,
@@ -119,6 +120,7 @@ class ParametersLatestQueries(
     summary="Get latest measurements by parameters ID",
     description="Provides a list of latest measurements of the indicated parameters ID",
 )
+@cached(ttl=300, stale_ttl=180, prefix="parameters-latest")
 async def parameters_latest_get(
     parameters_latest: Annotated[
         ParametersLatestQueries, Depends(ParametersLatestQueries.depends())
@@ -166,6 +168,7 @@ class LocationsLatestQueries(LocationLatestPathQuery, DatetimeMinQuery, Paging):
     summary="Get a location's latest measurements",
     description="Providers a location's latest measurement values",
 )
+@cached(ttl=300, stale_ttl=180, prefix="locations-latest")
 async def location_latest_get(
     locations_latest: Annotated[
         LocationsLatestQueries, Depends(LocationsLatestQueries.depends())

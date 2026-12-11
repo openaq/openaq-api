@@ -117,6 +117,7 @@ async def location_get(
 @cached(ttl=300, stale_ttl=900, prefix="locations")
 async def locations_get(
     locations: Annotated[LocationsQueries, Depends(LocationsQueries.depends())],
+    request: Request,
     db: DB = Depends(),
 ):
     response = await fetch_locations(locations, db)
