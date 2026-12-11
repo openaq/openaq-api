@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
+
+## [2026-12-11]
+
+### Added
+- Structured error responses for all HTTP errors: `status`, `error`, `message`, plus an `errors` list on 422s with 
+  `parameter`, `code`, `message`, `received` and `examples` per item.
+  - Redis response caching via a new `@cached` decorator:
+  - `GET /v3/locations`
+  - `GET /v3/locations/{locations_id}`
+  - `GET /v3/locations/{locations_id}/latest`
+  - `GET /v3/parameters/{parameters_id}/latest`
+
+### Changed
+- Validation messages rewritten to be human-readable.
+- Query model validation now raises `RequestValidationError` instead of `HTTPException`.
+- Internal pydantic `ValidationError`s now return 500 instead of 422, and are logged.
+
+### Fixed
+- `bbox` regex pattern fixed so trailing or leading characters are rejected.
+- `coordinates` with the wrong number of parts or non-numeric values now return a 422 instead of a 500.
+
+
 ## [2026-12-04]
 
 ### Added

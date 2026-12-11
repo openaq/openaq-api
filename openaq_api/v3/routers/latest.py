@@ -5,20 +5,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+from openaq_api.cache import cached
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     Paging,
     QueryBaseModel,
     QueryBuilder,
     SortingBase,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import LatestResponse
 from openaq_api.v3.routers.locations import LocationPathQuery, fetch_locations
 from openaq_api.v3.routers.parameters import fetch_parameters
-from openaq_api.v3.models.queries import QueryBaseModel, QueryBuilder, Paging, SortingBase, Int32
-from openaq_api.v3.models.responses import LatestResponse
-from enum import StrEnum
 
 logger = logging.getLogger("latest")
 
@@ -81,8 +79,8 @@ class ParametersLatestPathQuery(QueryBaseModel):
     parameters_id: int = Path(
         ...,
         description="Limit the results to a specific parameters id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self) -> str:
@@ -122,6 +120,7 @@ class ParametersLatestQueries(
     summary="Get latest measurements by parameters ID",
     description="Provides a list of latest measurements of the indicated parameters ID",
 )
+@cached(ttl=300, stale_ttl=180, prefix="parameters-latest")
 async def parameters_latest_get(
     parameters_latest: Annotated[
         ParametersLatestQueries, Depends(ParametersLatestQueries.depends())
@@ -146,9 +145,7 @@ class LocationLatestPathQuery(QueryBaseModel):
     """
 
     locations_id: int = Path(
-        description="Limit the results to a specific location by id",
-        ge = 1,
-        le = INT32_MAX
+        description="Limit the results to a specific location by id", ge=1, le=INT32_MAX
     )
 
     def where(self) -> str:
@@ -171,6 +168,7 @@ class LocationsLatestQueries(LocationLatestPathQuery, DatetimeMinQuery, Paging):
     summary="Get a location's latest measurements",
     description="Providers a location's latest measurement values",
 )
+@cached(ttl=300, stale_ttl=180, prefix="locations-latest")
 async def location_latest_get(
     locations_latest: Annotated[
         LocationsLatestQueries, Depends(LocationsLatestQueries.depends())

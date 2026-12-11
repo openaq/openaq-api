@@ -8,6 +8,7 @@ from pydantic import model_validator
 
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
+    INT32_MAX,
     DateFromQuery,
     DatetimeFromQuery,
     DatetimeToQuery,
@@ -15,7 +16,6 @@ from openaq_api.v3.models.queries import (
     Paging,
     QueryBaseModel,
     QueryBuilder,
-    INT32_MAX
 )
 from openaq_api.v3.models.responses import (
     AnnualDataResponse,
@@ -37,8 +37,8 @@ class SensorQuery(QueryBaseModel):
     sensors_id: int = Path(
         ...,
         description="Limit the results to a specific sensors id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self):
@@ -49,8 +49,8 @@ class LocationSensorQuery(QueryBaseModel):
     locations_id: int = Path(
         ...,
         description="Limit the results to a specific sensors id",
-        ge = 1,
-        le = INT32_MAX
+        ge=1,
+        le=INT32_MAX,
     )
 
     def where(self):
