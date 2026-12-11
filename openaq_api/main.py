@@ -139,6 +139,18 @@ if settings.RATE_LIMITING is True:
                 InfrastructureErrorLog(detail=f"failed to connect to redis: {e}")
             )
 
+app.cache_redis = None
+if settings.CACHING:
+    from redis.asyncio.cluster import RedisCluster
+    #separate client that allos bytes so we don't have to check when doing rate limiting
+    app.cache_redis = RedisCluster(
+        host=settings.REDIS_HOST,
+        port=settings.REDIS_PORT,
+        decode_responses=False,
+        socket_timeout=1,
+        socket_connect_timeout=1,
+    )
+
 
 app.add_middleware(
     CORSMiddleware,

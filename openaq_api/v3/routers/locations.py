@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
+from openaq_api.cache import cached
 from openaq_api.db import DB
 from openaq_api.v3.models.queries import (
     INT32_MAX,
@@ -95,6 +96,7 @@ class LocationsQueries(
     summary="Get a location by ID",
     description="Provides a location by location ID",
 )
+@cached(ttl=300, stale_ttl=900, prefix="locations")
 async def location_get(
     locations: Annotated[LocationPathQuery, Depends(LocationPathQuery.depends())],
     request: Request,
@@ -112,8 +114,10 @@ async def location_get(
     summary="Get locations",
     description="Provides a list of locations",
 )
+@cached(ttl=300, stale_ttl=900, prefix="locations")
 async def locations_get(
     locations: Annotated[LocationsQueries, Depends(LocationsQueries.depends())],
+    request: Request,
     db: DB = Depends(),
 ):
     response = await fetch_locations(locations, db)
