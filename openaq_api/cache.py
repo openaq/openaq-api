@@ -12,6 +12,8 @@ from fastapi.encoders import jsonable_encoder
 from redis.exceptions import RedisError
 from starlette.responses import Response
 
+from pydantic import BaseModel
+
 logger = logging.getLogger("cache")
 
 LOCK_TTL = 30
@@ -38,6 +40,7 @@ def respond(body_gzip: bytes, status: str, request: Request) -> Response:
 
 def cached(
     *,
+    response_model: type[BaseModel],
     ttl: int = 300,
     stale_ttl: int = 900,
     prefix: str = "cache",
@@ -87,7 +90,8 @@ def cached(
 
             try:
                 result = await func(*args, **kwargs)
-                body_gzip = gzip.compress(orjson.dumps(jsonable_encoder(result)), compresslevel=6)
+                payload = response_model.model_validate(result).model_dump(mode="json", by_alias=True)
+                body_gzip = gzip.compress(orjson.dumps(payload), compresslevel=6)
                 if len(body_gzip) <= max_entry_bytes:
                     try:
                         await redis.set(key, body_gzip, ex=ttl + stale_ttl)
