@@ -169,7 +169,7 @@ class LocationsLatestQueries(LocationLatestPathQuery, DatetimeMinQuery, Paging):
     summary="Get a location's latest measurements",
     description="Providers a location's latest measurement values",
 )
-@cached(response_mode= LatestResponse, ttl=300, stale_ttl=180, prefix="locations-latest")
+@cached(response_model=LatestResponse, ttl=300, stale_ttl=180, prefix="locations-latest")
 async def location_latest_get(
     locations_latest: Annotated[
         LocationsLatestQueries, Depends(LocationsLatestQueries.depends())
