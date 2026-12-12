@@ -90,6 +90,8 @@ def cached(
 
             try:
                 result = await func(*args, **kwargs)
+                if isinstance(result, BaseModel):
+                    result = result.model_dump()
                 payload = response_model.model_validate(result).model_dump(mode="json", by_alias=True)
                 body_gzip = gzip.compress(orjson.dumps(payload), compresslevel=6)
                 if len(body_gzip) <= max_entry_bytes:
