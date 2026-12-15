@@ -5,6 +5,8 @@ from starlette.background import BackgroundTask
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.types import ASGIApp
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from openaq_api.db import DB
 from openaq_api.models.logging import (
@@ -98,3 +100,24 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             response.background = BackgroundTask(logEntry, entry, DB(request))
 
         return response
+
+
+class RateLimitHeadersMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_wrapper(message: Message):
+            if message["type"] == "http.response.start":
+                rl = scope.get("state", {}).get("rate_limit_headers")
+                if rl:
+                    headers = MutableHeaders(scope=message)
+                    for k, v in rl.items():
+                        if k not in headers:
+                            headers[k] = v
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
