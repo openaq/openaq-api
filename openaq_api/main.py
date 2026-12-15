@@ -20,6 +20,7 @@ from starlette.responses import JSONResponse, RedirectResponse
 from openaq_api.db import db_pool
 from openaq_api.dependencies import check_api_key
 from openaq_api.middleware import (
+    RateLimitHeadersMiddleware,
     CacheControlMiddleware,
     LoggingMiddleware,
 )
@@ -162,6 +163,7 @@ app.add_middleware(
 app.add_middleware(CacheControlMiddleware, cachecontrol="public, max-age=900")
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(RateLimitHeadersMiddleware)
 
 
 class OpenAQValidationResponseDetail(BaseModel):
