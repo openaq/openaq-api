@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from fastapi import Response, Security
+from fastapi import Security
 from fastapi.security import (
     APIKeyHeader,
 )
@@ -38,7 +38,6 @@ def in_allowed_list(route: str) -> bool:
 
 async def check_api_key(
     request: Request,
-    response: Response,
     api_key=Security(APIKeyHeader(name="X-API-Key", auto_error=False)),
 ):
     """
@@ -124,7 +123,7 @@ async def check_api_key(
                 "x-ratelimit-remaining": str(limit - int(requests_used)),
                 "x-ratelimit-reset": str(ttl),
             }
-            response.headers.update(rate_limit_headers)
+            request.state.rate_limit_headers = rate_limit_headers
 
             if limited:
                 logging.info(
