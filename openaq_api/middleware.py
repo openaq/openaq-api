@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 
@@ -57,12 +58,6 @@ class Timer:
         return mrk.get(return_time)
 
 
-async def logEntry(entry: HTTPLog, db: DB):
-    await db.post_log(entry)
-    ## delete me later
-    logger.info(entry.model_dump_json())
-
-
 class LoggingMiddleware(BaseHTTPMiddleware):
     """MiddleWare to set servers url on App with current url."""
 
@@ -95,6 +90,6 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         )
 
         if settings.LOGGING_DB:
-            response.background = BackgroundTask(logEntry, entry, DB(request))
+            print(json.dumps({"log_kind": "http_log", **entry.model_dump(mode="json")}), flush=True)
 
         return response
