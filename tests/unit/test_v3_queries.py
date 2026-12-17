@@ -669,3 +669,41 @@ class TestDatetimeMinQuery:
             "datetime_min": datetime(2024, 1, 1, 1, 1, 1, tzinfo=ZoneInfo("UTC"))
         }
         assert query.where() == "datetime_last > :datetime_min"
+
+
+class TestDeprecatedOpenAPIExample:
+    def test_parameters_latest_order_by_uses_examples(self):
+        from fastapi import FastAPI
+
+        from openaq_api.v3.routers.latest import (
+            ParametersLatestSortingQuery,
+            router,
+        )
+
+        field = ParametersLatestSortingQuery.model_fields["order_by"]
+        assert field.examples == ["sensors_id", "locations_id"]
+
+        app = FastAPI()
+        app.include_router(router)
+        parameter = next(
+            param
+            for param in app.openapi()["paths"][
+                "/v3/parameters/{parameters_id}/latest"
+            ]["get"]["parameters"]
+            if param["name"] == "order_by"
+        )
+        assert parameter["schema"]["examples"] == ["sensors_id", "locations_id"]
+        assert "example" not in parameter
+
+    def test_package_does_not_pass_deprecated_example_keyword(self):
+        import ast
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2] / "openaq_api"
+        offenders = []
+        for path in root.rglob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.keyword) and node.arg == "example":
+                    offenders.append(f"{path.relative_to(root)}:{node.lineno}")
+        assert offenders == []
