@@ -1,79 +1,56 @@
-# Contributing guidelines
+# Contributing to the OpenAQ API
 
-## Before contributing
+Thanks for your interest in contributing to the OpenAQ API.
 
-Welcome to [Openaq](https://github.com/openaq/openaq-api-v2)! Before sending your pull requests, make sure that you **read the whole guidelines**. If you have any doubt on the contributing guide, please feel free to [state it clearly in an issue](https://github.com/openaq/openaq-api-v2/issues/new) or ask the community in [Slack](https://slack.com).
+This repository contains the source code for setting up and deploying the
+[OpenAQ API](https://api.openaq.org). If you only want to query air quality data, you don't need
+this repository. See the [API documentation](https://docs.openaq.org) instead.
 
-## Contributing
+## OpenAQ-wide guidelines
 
-There are many ways to contribute to a project, below are some examples:
+All contributions must follow the OpenAQ-wide guidelines:
 
-- Report bugs, ideas, requests for features by creating “Issues” in the project repository.
-- Fork the code and play with it, whether you later choose to make a pull request or not.
-- Create pull requests of changes that you think are laudatory. From typos to major design flaws, you will find a target-rich environment for improvements.
+- [Contribution Guide](https://github.com/openaq/.github/blob/main/CONTRIBUTING.md)
+- [Community Code of Conduct](https://github.com/openaq/.github/blob/main/CODE_OF_CONDUCT.md)
+- [LLM Policy](https://github.com/openaq/.github/blob/main/LLM_POLICY.md)
 
-## Issues
+If this repository's guidelines differ from the OpenAQ contribution guidelines, this repository's
+guidelines apply. The only exception is the Code of Conduct, which always applies in full.
 
-When creating a task through the issue tracker, please include the following where applicable:
+## AI/LLM usage
 
-* A summary of identified tasks related to the issue; and
-* Any dependencies related to completion of the task (include links to tickets with the dependency).
+The [AI_POLICY.md](AI_POLICY.md) file supplements the
+[OpenAQ LLM Policy](https://github.com/openaq/.github/blob/main/LLM_POLICY.md).
+Please read both before contributing.
 
-### Design and feature request issues should include:
-* What the goal of the task being accomplished is; and
-* The user need being addressed.
+## Is this the right repository?
 
-### Development issues should include:
-* Unknowns tasks or dependencies that need investigation.
+This repository covers the OpenAQ API, which includes endpoints, query parameters, responses,
+rate limiting and deployment. The OpenAQ platform is spread across several
+repositories, and some issues may belong elsewhere:
 
-Use checklists (via `- [ ]`) to keep track of sub-items wherever possible.
+- Data fetching (a source isn't updating, or data is missing upstream):
+  - Join us on Slack to report: [https://join.slack.com/t/openaq/shared_invite/zt-3bv5rrhnp-rgrQbf6CavRSihhTW_swmA](https://join.slack.com/t/openaq/shared_invite/zt-3bv5rrhnp-rgrQbf6CavRSihhTW_swmA)
+- Loading data into the database: [openaq-ingestor](https://github.com/openaq/openaq-ingestor)
+- Database tables, views and functions: [openaq-db](https://github.com/openaq/openaq-db)
 
-## Coding style
+If you're not sure which repository fits, open an issue here and a maintainer will help route it.
 
-When writing code it is generally a good idea to try and match your
-formatting to that of any existing code in the same file, or to other
-similar files if you are writing new code. Consistency of layout is
-far more important that the layout itself as it makes reading code
-much easier.
+## Issues and pull requests
 
-One golden rule of formatting -- please don't use tabs in your code
-as they will cause the file to be formatted differently for different
-people depending on how they have their editor configured.
+1. **Start with an issue.** Every pull request <u>must</u> be linked to an existing issue. Search
+   existing issues first to make sure the issue hasn't already been reported. If no existing issue
+   describes the bug or feature, open a new one using the relevant
+   [issue template](.github/ISSUE_TEMPLATE).
+2. **Get assigned.** If you'd like to work on an issue, comment on it and wait for a maintainer to
+   assign it to you. Don't open a pull request until you have been assigned.
+3. **Open a pull request.** Fill out the pull request template and link the issue in the PR body
+   (e.g. `Closes #123`).
 
-## Comments
+Pull requests that aren't linked to an issue, or that come from someone not assigned to it, may be
+closed without review.
 
-Sometimes it's not apparent from the code itself what it does, or,
-more importantly, **why** it does that. Good comments help your fellow
-developers to read the code and satisfy themselves that it's doing the
-right thing.
+## Security
 
-When developing, you should:
-
-* Comment your code - don't go overboard, but explain the bits which
-might be difficult to understand what the code does, why it does it
-and why it should be the way it is.
-* Check existing comments to ensure that they are not misleading.
-
-## Committing
-
-When you submit patches, the project maintainer has to read them and
-understand them. This is difficult enough at the best of times, and
-misunderstanding patches can lead to them being more difficult to
-merge. To help with this, when submitting you should:
-
-* Split up large patches into smaller units of functionality.
-* Keep your commit messages relevant to the changes in each individual
-unit.
-
-When writing commit messages please try and stick to the same style as
-other commits, namely:
-
-* A one line summary, starting with a capital and with no full stop.
-* A blank line.
-* Full description, as proper sentences with capitals and full stops.
-
-For simple commits the one line summary is often enough and the body
-of the commit message can be left out.
-
-If you have forked on GitHub then the best way to submit your patches is to
-push your changes back to GitHub and then send a "pull request" on GitHub.
+If you find a security vulnerability, don't open a public issue. Follow the
+[SECURITY.md](SECURITY.md) guide instead.
