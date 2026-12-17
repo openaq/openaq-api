@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     CERTIFICATE_ARN: str = None
     CF_LOGS_LAMBDA_MEMORY_SIZE: int = 1792
     CF_LOG_LAMBDA_TIMEOUT: int = 180  # lambda timeout in seconds
+    LOG_WRITER_LAMBDA_MEMORY_SIZE: int = 256
+    LOG_WRITER_LAMBDA_TIMEOUT: int = 30
+    LOG_WRITER_RESERVED_CONCURRENCY: int = 2
     WAF_RATE_LIMIT_EVALUATION_WINDOW: int = 60  # in seconds
     WAF_RATE_LIMIT: int
     WAF_BLOCK_IPS: list[str] | None = None

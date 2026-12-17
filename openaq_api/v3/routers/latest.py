@@ -105,7 +105,7 @@ class ParametersLatestSortingQuery(SortingBase):
     order_by: ParametersLatestOrderBy = Query(
         ParametersLatestOrderBy.sensors_id,
         description="Field by which to order to results.",
-        example=["sensors_id", "locations_id"],
+        examples=["sensors_id", "locations_id"],
     )
 
 

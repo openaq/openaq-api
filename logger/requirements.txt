@@ -1,0 +1,2 @@
+asyncpg==0.32.0 ; python_version == "3.14"
+orjson==3.13.0 ; python_version == "3.14"
