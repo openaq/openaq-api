@@ -25,6 +25,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import GetJsonSchemaHandler
 from pydantic_core import CoreSchema, PydanticCustomError, core_schema
 
 logger = logging.getLogger("queries")
@@ -32,6 +33,9 @@ logger = logging.getLogger("queries")
 INT32_MAX = 2**31 - 1
 
 Int32 = Annotated[int, Interval(ge=1, le=INT32_MAX)]
+
+# Internal marker so generated OpenAPI can recognize comma-separated query params.
+COMMA_SEPARATED_OPENAPI_KEY = "x-openaq-comma-separated"
 
 ignore_in_docs = [
     "date_from_adj",
@@ -169,12 +173,72 @@ class CommaSeparatedList(list, metaclass=TypeParametersMemoizer):
         return adapter.validate_python(v)
 
     @classmethod
+    def __get_pydantic_json_schema__(
+        cls, source_schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> dict[str, Any]:
+        """Document a single value or a list without changing parsing."""
+        json_schema = handler(source_schema)
+        items = json_schema.get("items")
+        if not isinstance(items, dict):
+            json_schema[COMMA_SEPARATED_OPENAPI_KEY] = True
+            return json_schema
+        item_schema = dict(items)
+        return {
+            "anyOf": [
+                item_schema,
+                {"type": "array", "items": dict(items)},
+            ],
+            COMMA_SEPARATED_OPENAPI_KEY: True,
+        }
+
+    @classmethod
     def _get_type_parameters(cls):
         raise NotImplementedError("should be overridden in metaclass")
 
     @classmethod
     def _get_type_adapter(cls) -> TypeAdapter:
         raise NotImplementedError("should be overridden in metaclass")
+
+
+def _strip_comma_separated_marker(schema: Any) -> bool:
+    if not isinstance(schema, dict):
+        return False
+    found = schema.pop(COMMA_SEPARATED_OPENAPI_KEY, None) is not None
+    for value in list(schema.values()):
+        if isinstance(value, dict):
+            found = _strip_comma_separated_marker(value) or found
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    found = _strip_comma_separated_marker(item) or found
+    return found
+
+
+def document_comma_separated_query_params(openapi_schema: dict) -> dict:
+    """Mark comma-separated query params as form style without explode.
+
+    A single value (``parameters_id=2``) and a comma-separated list
+    (``parameters_id=1,2,3``) are both valid for these parameters.
+    """
+    for path_item in openapi_schema.get("paths", {}).values():
+        if not isinstance(path_item, dict):
+            continue
+        for operation in path_item.values():
+            if not isinstance(operation, dict):
+                continue
+            for parameter in operation.get("parameters") or []:
+                if not isinstance(parameter, dict) or parameter.get("in") != "query":
+                    continue
+                schema = parameter.get("schema")
+                if isinstance(schema, dict) and _strip_comma_separated_marker(schema):
+                    parameter["style"] = "form"
+                    parameter["explode"] = False
+    components = openapi_schema.get("components", {})
+    schemas = components.get("schemas", {}) if isinstance(components, dict) else {}
+    if isinstance(schemas, dict):
+        for component_schema in schemas.values():
+            _strip_comma_separated_marker(component_schema)
+    return openapi_schema
 
 
 class QueryBaseModel(ABC, BaseModel):

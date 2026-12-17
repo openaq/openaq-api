@@ -669,3 +669,100 @@ class TestDatetimeMinQuery:
             "datetime_min": datetime(2024, 1, 1, 1, 1, 1, tzinfo=ZoneInfo("UTC"))
         }
         assert query.where() == "datetime_last > :datetime_min"
+
+
+def _non_null_schema_branches(schema: dict) -> list[dict]:
+    options = schema.get("anyOf", [schema])
+    branches = []
+    for option in options:
+        if option.get("type") == "null":
+            continue
+        if "anyOf" in option:
+            branches.extend(option["anyOf"])
+        else:
+            branches.append(option)
+    return branches
+
+
+class TestCommaSeparatedListOpenAPI:
+    def test_single_value_or_list_is_documented(self):
+        from fastapi import Depends, FastAPI, Query
+
+        from openaq_api.v3.models.queries import (
+            ParametersQuery,
+            document_comma_separated_query_params,
+        )
+
+        app = FastAPI()
+
+        @app.get("/locations")
+        def locations(
+            query: ParametersQuery = Depends(ParametersQuery.depends()),
+        ):
+            return query
+
+        @app.get("/plain")
+        def plain(limit: int = Query(100)):
+            return {"limit": limit}
+
+        schema = document_comma_separated_query_params(app.openapi())
+        parameters = schema["paths"]["/locations"]["get"]["parameters"]
+        parameters_id = next(
+            param for param in parameters if param["name"] == "parameters_id"
+        )
+        assert parameters_id["in"] == "query"
+        assert parameters_id["required"] is False
+        assert parameters_id["style"] == "form"
+        assert parameters_id["explode"] is False
+        assert "x-openaq-comma-separated" not in str(parameters_id)
+
+        branches = _non_null_schema_branches(parameters_id["schema"])
+        types = {branch.get("type") for branch in branches}
+        assert "integer" in types
+        assert "array" in types
+        integer_branch = next(
+            branch for branch in branches if branch.get("type") == "integer"
+        )
+        array_branch = next(
+            branch for branch in branches if branch.get("type") == "array"
+        )
+        assert integer_branch["minimum"] == 1
+        assert array_branch["items"]["type"] == "integer"
+        assert array_branch["items"]["minimum"] == 1
+
+        limit = next(
+            param
+            for param in schema["paths"]["/plain"]["get"]["parameters"]
+            if param["name"] == "limit"
+        )
+        assert limit.get("explode") is not False
+        assert limit["schema"]["type"] == "integer"
+
+        adapter = TypeAdapter(CommaSeparatedList[int])
+        assert adapter.validate_python("2") == [2]
+        assert adapter.validate_python("1,2,3") == [1, 2, 3]
+        assert adapter.validate_python([1, 2, 3]) == [1, 2, 3]
+
+    def test_application_openapi_documents_locations_parameters_id(self):
+        from openaq_api.settings import settings
+
+        settings.CACHING = False
+        settings.RATE_LIMITING = False
+        from openaq_api.main import app
+        parameter = next(
+            param
+            for param in app.openapi()["paths"]["/v3/locations"]["get"]["parameters"]
+            if param["name"] == "parameters_id"
+        )
+        branches = _non_null_schema_branches(parameter["schema"])
+        types = {branch.get("type") for branch in branches}
+        assert "integer" in types
+        assert "array" in types
+        assert parameter["style"] == "form"
+        assert parameter["explode"] is False
+        limit = next(
+            param
+            for param in app.openapi()["paths"]["/v3/locations"]["get"]["parameters"]
+            if param["name"] == "limit"
+        )
+        assert "explode" not in limit

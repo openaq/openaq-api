@@ -226,6 +226,15 @@ app.include_router(latest.router)
 app.include_router(flags.router)
 
 
+def custom_openapi():
+    from openaq_api.v3.models.queries import document_comma_separated_query_params
+
+    return document_comma_separated_query_params(FastAPI.openapi(app))
+
+
+app.openapi = custom_openapi
+
+
 static_dir = Path.joinpath(Path(__file__).resolve().parent, "static")
 
 
