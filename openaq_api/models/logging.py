@@ -165,7 +165,7 @@ class UnprocessableEntityLog(HTTPLog):
     Inherits from HTTPLog
     """
 
-    http_code: int = status.HTTP_422_UNPROCESSABLE_ENTITY
+    http_code: int = status.HTTP_422_UNPROCESSABLE_CONTENT
     type: LogType = LogType.UNPROCESSABLE_ENTITY
 
 

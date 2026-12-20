@@ -10,7 +10,10 @@ from aws_cdk import (
     aws_iam,
     aws_lambda,
     aws_s3,
+    aws_logs,
+    aws_logs_destinations,
 )
+
 from aws_cdk import (
     aws_certificatemanager as acm,
 )
@@ -97,6 +100,9 @@ class LambdaApiStack(Stack):
         redis_security_group_id: str,
         cf_logs_lambda_memory_size: int | None,
         cf_logs_lambda_timeout: int | None,
+        log_writer_lambda_memory_size: int,
+        log_writer_lambda_timeout: int,
+        log_writer_reserved_concurrency: int,
         hosted_zone_name: str | None,
         hosted_zone_id: str | None,
         domain_name: str | None,
@@ -144,6 +150,7 @@ class LambdaApiStack(Stack):
                     "cdk",
                     "cloudfront_logs",
                     "pages",
+                    "logger",
                 ],
             ),
             handler="openaq_api.main.handler",
@@ -346,3 +353,36 @@ class LambdaApiStack(Stack):
             zone_name: {hosted_zone_name}
             """
             )
+
+        writer_env = {k: v for k, v in lambda_env.items() if k.startswith("DATABASE_")}
+
+        log_writer_lambda = aws_lambda.Function(
+            self,
+            f"openaq-api-log-writer-{env_name}-lambda",
+            code=aws_lambda.Code.from_asset(
+                path="../logger",
+                exclude=[".venv", "venv", "__pycache__", ".pytest_cache",
+                         "pyproject.toml", "poetry.lock", "requirements.txt"],
+            ),
+            handler="logger.main.handler",
+            runtime=runtime,
+            architecture=architecture,
+            vpc=vpc,
+            allow_public_subnet=True,
+            security_groups=security_groups,
+            memory_size=log_writer_lambda_memory_size,
+            timeout=Duration.seconds(log_writer_lambda_timeout),
+            reserved_concurrent_executions=log_writer_reserved_concurrency,
+            environment=writer_env,
+            layers=[create_dependencies_layer(self, f"{env_name}", "logger", architecture)],
+        )
+
+        aws_logs.SubscriptionFilter(
+            self,
+                f"openaq-api-http-log-subscription-{env_name}",
+            log_group=api_lambda.log_group,
+            destination=aws_logs_destinations.LambdaDestination(log_writer_lambda),
+            filter_pattern=aws_logs.FilterPattern.string_value(
+                "$.log_kind", "=", "http_log"
+            ),
+    )
