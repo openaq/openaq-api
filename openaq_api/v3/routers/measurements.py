@@ -495,49 +495,87 @@ async def fetch_measurements_aggregated(query, aggregate_to, db):
 
 async def fetch_hours(query, db):
     sql = f"""
-        SELECT sn.id
+        WITH page AS MATERIALIZED (
+            SELECT sn.id
+            , sn.timezone
+            , s.measurands_id
+            , s.data_averaging_period_seconds
+            , s.data_logging_period_seconds
+            , m.units
+            , m.measurand
+            , h.datetime
+            , h.datetime_first
+            , h.datetime_last
+            , h.value_count
+            , h.value_avg
+            , h.value_sd
+            , h.value_min
+            , h.value_p02
+            , h.value_p25
+            , h.value_p50
+            , h.value_p75
+            , h.value_p98
+            , h.value_max
+            FROM hourly_data h
+            JOIN sensors s USING (sensors_id)
+            JOIN sensor_systems sy USING (sensor_systems_id)
+            JOIN locations_view_cached sn ON (sy.sensor_nodes_id = sn.id)
+            JOIN measurands m ON (m.measurands_id = s.measurands_id)
+            {query.where()}
+            ORDER BY h.datetime
+            {query.pagination()}
+        ), flag_periods AS MATERIALIZED (
+            -- same rules as sensor_flags_exist, but loaded once per request
+            SELECT f.period
+            FROM flags f
+            JOIN sensor_systems sy ON (f.sensor_nodes_id = sy.sensor_nodes_id)
+            JOIN sensors s ON (sy.sensor_systems_id = s.sensor_systems_id)
+            WHERE s.sensors_id = :sensors_id
+            AND (f.sensors_ids IS NULL OR ARRAY[s.sensors_id] @> f.sensors_ids)
+            AND f.period && (
+                SELECT tstzrange(MIN(datetime) - '1hour'::interval, MAX(datetime), '[]')
+                FROM page
+            )
+        )
+        SELECT p.id
         , json_build_object(
-        'label', '1hour'
-        , 'datetime_from', get_datetime_object(h.datetime - '1hour'::interval, sn.timezone)
-        , 'datetime_to', get_datetime_object(h.datetime, sn.timezone)
-        , 'interval',  '01:00:00'
+            'label', '1hour'
+            , 'datetime_from', get_datetime_object(p.datetime - '1hour'::interval, p.timezone)
+            , 'datetime_to', get_datetime_object(p.datetime, p.timezone)
+            , 'interval', '01:00:00'
         ) as period
         , json_build_object(
-        'id', s.measurands_id
-        , 'units', m.units
-        , 'name', m.measurand
+            'id', p.measurands_id
+            , 'units', p.units
+            , 'name', p.measurand
         ) as parameter
         , json_build_object(
-             'avg', h.value_avg
-           , 'sd', h.value_sd
-        , 'min', h.value_min
-        , 'q02', h.value_p02
-        , 'q25', h.value_p25
-        , 'median', h.value_p50
-        , 'q75', h.value_p75
-        , 'q98', h.value_p98
-        , 'max', h.value_max
+            'avg', p.value_avg
+            , 'sd', p.value_sd
+            , 'min', p.value_min
+            , 'q02', p.value_p02
+            , 'q25', p.value_p25
+            , 'median', p.value_p50
+            , 'q75', p.value_p75
+            , 'q98', p.value_p98
+            , 'max', p.value_max
         ) as summary
-        , sig_digits(h.value_avg, 3) as value
+        , sig_digits(p.value_avg, 3) as value
         , calculate_coverage(
-          h.value_count
-        , s.data_averaging_period_seconds
-        , s.data_logging_period_seconds
-        , 1 * 3600
+            p.value_count
+            , p.data_averaging_period_seconds
+            , p.data_logging_period_seconds
+            , 1 * 3600
         )||jsonb_build_object(
-          'datetime_from', get_datetime_object(h.datetime_first - '1h'::interval, sn.timezone)
-        , 'datetime_to', get_datetime_object(h.datetime_last, sn.timezone)
+            'datetime_from', get_datetime_object(p.datetime_first - '1h'::interval, p.timezone)
+            , 'datetime_to', get_datetime_object(p.datetime_last, p.timezone)
         ) as coverage
-        , sensor_flags_exist(h.sensors_id, h.datetime) as flag_info
-        {query.fields()}
-        FROM hourly_data h
-        JOIN sensors s USING (sensors_id)
-        JOIN sensor_systems sy USING (sensor_systems_id)
-        JOIN locations_view_cached sn ON (sy.sensor_nodes_id = sn.id)
-        JOIN measurands m ON (m.measurands_id = s.measurands_id)
-        {query.where()}
-        ORDER BY datetime
-        {query.pagination()}
+        , EXISTS (
+            SELECT 1 FROM flag_periods fp
+            WHERE fp.period && tstzrange(p.datetime - '1hour'::interval, p.datetime, '[]')
+        ) as flag_info
+        FROM page p
+        ORDER BY p.datetime
         """
     return await db.fetchPage(sql, query.params())
 
